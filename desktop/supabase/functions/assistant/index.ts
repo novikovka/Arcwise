@@ -8,6 +8,7 @@ import {
   readBody,
 } from "../_shared/http.ts";
 import { portfolio, riskResult } from "../../../src/lib/finance.ts";
+import { resolveAssistantModel } from "../../../src/lib/assistant-models.ts";
 import type {
   Instrument,
   Operation,
@@ -47,9 +48,19 @@ Deno.serve((req) =>
         503,
         "AI ещё не подключён. Добавьте DEEPSEEK_API_KEY в серверные секреты Supabase. Локальный демоответ доступен отдельно.",
       );
-    const model = Deno.env.get("DEEPSEEK_MODEL");
-    if (!model)
-      throw new HttpError(503, "Укажите DEEPSEEK_MODEL в серверных секретах");
+    let model: string;
+    try {
+      model = resolveAssistantModel(
+        body.model,
+        Deno.env.get("DEEPSEEK_MODEL"),
+        Deno.env.get("DEEPSEEK_ALLOWED_MODELS"),
+      );
+    } catch (e) {
+      throw new HttpError(
+        400,
+        e instanceof Error ? e.message : "Модель недоступна",
+      );
+    }
     const base =
       Deno.env.get("DEEPSEEK_BASE_URL") ?? "https://api.deepseek.com";
     if (
@@ -59,6 +70,18 @@ Deno.serve((req) =>
     )
       throw new HttpError(500, "Недопустимый серверный адрес DeepSeek");
     const server = admin();
+    const previous = await server
+      .from("ai_requests")
+      .select("model_id")
+      .eq("user_id", user.id)
+      .eq("client_request_id", requestId)
+      .maybeSingle();
+    if (previous.error) throw previous.error;
+    if (previous.data?.model_id && previous.data.model_id !== model)
+      throw new HttpError(
+        409,
+        "Этот запрос уже связан с другой моделью. Отправьте новый вопрос.",
+      );
     const userLimit = Number(
         Deno.env.get("AI_MAX_REQUESTS_PER_USER_PER_DAY") ?? 20,
       ),
@@ -89,6 +112,13 @@ Deno.serve((req) =>
         "Этот запрос ещё обрабатывается. Повторите через несколько секунд.",
       );
     try {
+      const binding = await server.rpc("bind_ai_request_model", {
+        p_user_id: user.id,
+        p_request_id: requestId,
+        p_lease: claim.lease,
+        p_model: model,
+      });
+      if (binding.error) throw binding.error;
       const readOperations = async () => {
         const collected: Operation[] = [];
         for (let start = 0; start <= 10000; start += 1000) {
@@ -231,6 +261,8 @@ Deno.serve((req) =>
           drawdown: risk.drawdown,
         },
         selectedSecid: body.selectedSecid ?? null,
+        selectedInstrument:
+          instruments.find((i) => i.secid === body.selectedSecid) ?? null,
         positions: p.positions.map((pos) => ({
           secid: pos.secid,
           title: pos.instrument?.title,
@@ -242,6 +274,7 @@ Deno.serve((req) =>
           priceRub: pos.quote?.priceRub ?? null,
           quoteTime: pos.quote?.quoteTime ?? null,
           source: pos.quote?.source ?? "unavailable",
+          riskFacts: pos.instrument?.risk_facts ?? null,
           stale: pos.quote?.stale ?? true,
         })),
         diary,

@@ -16,6 +16,7 @@ export const instruments: Instrument[] = seed.instruments.map((i) => ({
 export const defaults: AppData["settings"] = {
   theme: "light",
   quote_refresh: "60",
+  assistant_model: "deepseek-flash",
   allow_diary_context: true,
   mask_account_names: true,
   notification_rules: {

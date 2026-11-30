@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Bell, Check, Plus } from "lucide-react";
+import { Bell, Check, Plus, Settings as SettingsIcon } from "lucide-react";
+import { DECISION_MOODS } from "../lib/moods";
 import { useApp, message } from "../store";
 import { num } from "../lib/finance";
 import {
@@ -40,11 +41,13 @@ export function Toggle({
   onChange,
   label,
   description,
+  disabled = false,
 }: {
   checked: boolean;
   onChange: () => void;
   label: string;
   description?: string;
+  disabled?: boolean;
 }) {
   return (
     <div className="toggle-row">
@@ -58,6 +61,7 @@ export function Toggle({
         aria-label={label}
         className={`toggle ${checked ? "on" : ""}`}
         onClick={onChange}
+        disabled={disabled}
       >
         <span />
       </button>
@@ -128,9 +132,9 @@ function DiaryEditor({
         <Field label="Настроение при решении">
           <select value={mood} onChange={(e) => setMood(e.target.value)}>
             <option value="">Не выбрано</option>
-            <option>по плану</option>
-            <option>сомневаюсь</option>
-            <option>тревожно</option>
+            {DECISION_MOODS.map((value) => (
+              <option key={value}>{value}</option>
+            ))}
           </select>
         </Field>
         <ErrorBox>{error}</ErrorBox>
@@ -376,6 +380,8 @@ export function Diary() {
 export function Notifications() {
   const { data, saveSection, readNotifications } = useApp();
   const [info, setInfo] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const rules = [
     ["deviation", "Отклонение от цели", "больше 5 п.п. по классу"],
@@ -389,6 +395,8 @@ export function Notifications() {
   ];
   const unread = data.notifications.filter((n) => !n.read_at).length;
   async function toggle(key: string) {
+    if (saving) return;
+    setSaving(true);
     try {
       await saveSection("settings", {
         ...data.settings,
@@ -399,6 +407,8 @@ export function Notifications() {
       });
     } catch (e) {
       setError(message(e));
+    } finally {
+      setSaving(false);
     }
   }
   return (
@@ -408,6 +418,17 @@ export function Notifications() {
         eyebrow={`${unread} новых · проверка при открытии и обновлении цен`}
       >
         <Btn
+          aria-label="Настройки уведомлений"
+          title="Настройки уведомлений"
+          className="icon-button"
+          onClick={() => {
+            setError("");
+            setSettingsOpen(true);
+          }}
+        >
+          <SettingsIcon size={19} />
+        </Btn>
+        <Btn
           onClick={() =>
             void readNotifications().catch((e) => setError(message(e)))
           }
@@ -416,7 +437,7 @@ export function Notifications() {
         </Btn>
       </Title>
       <ErrorBox>{error}</ErrorBox>
-      <div className="grid notifications-layout">
+      <div className="notifications-feed">
         <div className="stack">
           {data.notifications.map((n) => (
             <Card
@@ -450,37 +471,59 @@ export function Notifications() {
             </Card>
           )}
         </div>
-        <div className="stack">
-          <Card>
-            <h2>Когда уведомлять</h2>
-            {rules.map(([key, label, desc]) => (
-              <Toggle
-                key={key}
-                label={label}
-                description={desc}
-                checked={!!data.settings.notification_rules[key]}
-                onChange={() => void toggle(key)}
-              />
-            ))}
-          </Card>
-          <Card>
-            <div className="section-heading">
-              <h2>Канал: Telegram</h2>
-              <span className="muted small">Не подключён</span>
-            </div>
-            <div className="inset">
-              <p>
-                События доступны внутри приложения. Внешние уведомления в этом
-                прототипе не отправляются.
-              </p>
-              <Btn onClick={() => setInfo(true)}>О подключении</Btn>
-            </div>
-          </Card>
-        </div>
+        {settingsOpen && (
+          <Modal
+            title="Настройки уведомлений"
+            onClose={() => setSettingsOpen(false)}
+          >
+            <ErrorBox>{error}</ErrorBox>
+            <Card>
+              <h2>Когда уведомлять</h2>
+              {rules.map(([key, label, desc]) => (
+                <Toggle
+                  key={key}
+                  label={label}
+                  description={desc}
+                  checked={!!data.settings.notification_rules[key]}
+                  onChange={() => void toggle(key)}
+                  disabled={saving}
+                />
+              ))}
+            </Card>
+            <Card>
+              <div className="section-heading">
+                <h2>Telegram-бот</h2>
+                <span className="muted small">Не подключён</span>
+              </div>
+              <div className="inset">
+                <p>
+                  События доступны внутри приложения. Внешние уведомления в этом
+                  прототипе не отправляются.
+                </p>
+                <Btn
+                  onClick={() => {
+                    setSettingsOpen(false);
+                    setInfo(true);
+                  }}
+                >
+                  О подключении
+                </Btn>
+              </div>
+            </Card>
+            <Btn
+              primary
+              className="full"
+              disabled={saving}
+              onClick={() => setSettingsOpen(false)}
+            >
+              Готово
+            </Btn>
+          </Modal>
+        )}
       </div>
       {info && (
         <Info
-          title="Telegram не подключён"
+          title="Telegram-бот не подключён"
           text="Внешние уведомления и Telegram-бот не входят в этот прототип. Правила применяются внутри приложения при загрузке и обновлении цен."
           onClose={() => setInfo(false)}
         />
@@ -562,12 +605,7 @@ export function SettingsPage() {
                 })
               }
             />
-            <Definition
-              label="Модель ассистента"
-              value={
-                <span className="badge">DeepSeek · серверная настройка</span>
-              }
-            />
+            <Go to="/assistant">Выбрать модель на странице ассистента</Go>
             <p className="muted small">
               Названия счетов и личные данные не требуются модели и не
               передаются в этой версии.

@@ -46,3 +46,8 @@ assistant: сессия, проверка владения диалогом, quo
 Для пользовательского доступа проверять JWT внутри обработчика официальным способом Supabase.
 CORS обрабатывает OPTIONS, локальный origin и публичный origin из APP_ORIGINS.
 При 401 исправить токен и verify settings по актуальной документации; не отключать проверку ради исчезновения ошибки.
+
+
+## Добавочное UX-обновление 30.11.2026
+
+`202611300001_usability.sql` расширяет cover_id до девяти вариантов, добавляет operations.mood, settings.assistant_model, messages.model_id, ai_requests.model_id и instruments.risk_facts. Настроение синхронизируется с diary_entries внутри RPC и той же транзакции. bind_ai_request_model доступна только service_role, проверяет lease и не позволяет изменить модель повтора запроса. finish_ai_request сохраняет её в ответе. Клиент не может записывать справочник risk_facts. Старые строки и seed-маркеры сохраняются.

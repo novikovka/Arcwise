@@ -14,6 +14,7 @@ import type {
   Message,
   Operation,
   Quote,
+  AssistantModelId,
 } from "./types";
 import { defaults, demoData, demoQuotes, emptyData, uid } from "./lib/demo";
 import { ledger, portfolio } from "./lib/finance";
@@ -21,6 +22,11 @@ import { supabase } from "./lib/supabase";
 import { functionError } from "./lib/function-error";
 import { normalizeCoverId } from "./lib/account-covers";
 import { observeAuth, dataAccessError } from "./lib/auth-session";
+import {
+  DEFAULT_ASSISTANT_MODEL,
+  isAssistantModel,
+} from "./lib/assistant-models";
+import { validMood } from "./lib/moods";
 
 const PREVIEW_KEY = "arcwise-preview-v1";
 function savedPreview(): AppData {
@@ -161,6 +167,10 @@ function useAppState() {
         "Supabase не вернул профиль или настройки пользователя. Проверьте bootstrap_demo_user и RLS; локальные данные не будут подставлены.",
       );
     const target = targets[0];
+    if (!("assistant_model" in settings[0]))
+      throw new Error(
+        "Требуется обновление базы Arcwise. Примените добавочную миграцию 202611300001_usability.sql; существующие данные сохранятся.",
+      );
     setData({
       ...base,
       profile: profiles[0] ?? base.profile,
@@ -375,6 +385,7 @@ function useAppState() {
     setToast("Счёт и связанные операции удалены");
   }
   async function saveOperation(op: Operation, edit = false) {
+    if (!validMood(op.mood)) throw new Error("Выберите настроение из списка");
     const epoch = generation.current;
     if (!data.accounts.some((a) => a.id === op.account_id))
       throw new Error("Сначала создайте счёт");
@@ -410,16 +421,18 @@ function useAppState() {
         operations: [...d.operations.filter((o) => o.id !== saved.id), saved],
         diary_entries: [
           ...d.diary_entries.filter((n) => n.operation_id !== saved.id),
-          ...(saved.note
+          ...(saved.note || saved.mood
             ? [
                 {
                   id: old?.id ?? uid(),
                   user_id: owner(),
                   operation_id: saved.id,
                   secid: saved.secid,
-                  body: saved.note,
+                  body:
+                    saved.note ||
+                    `${saved.type} · ${saved.secid ?? "Денежная операция"}`,
                   tags: ["заметка к сделке"],
-                  mood: null,
+                  mood: saved.mood ?? null,
                   created_at: old?.created_at ?? time,
                   updated_at: time,
                 },
@@ -487,6 +500,12 @@ function useAppState() {
   async function saveSection<
     K extends "profile" | "settings" | "targets" | "risk",
   >(section: K, value: AppData[K]) {
+    if (
+      section === "settings" &&
+      (value as AppData["settings"]).assistant_model !== undefined &&
+      !isAssistantModel((value as AppData["settings"]).assistant_model)
+    )
+      throw new Error("Неизвестная модель ассистента");
     const table = {
       profile: "profiles",
       settings: "settings",
@@ -547,7 +566,10 @@ function useAppState() {
     includeDiary = false,
     local = false,
     signal?: AbortSignal,
+    model: AssistantModelId = DEFAULT_ASSISTANT_MODEL,
   ) {
+    if (!isAssistantModel(model))
+      throw new Error("Неизвестная модель ассистента");
     const epoch = generation.current;
     if (!local) {
       if (!supabase || preview)
@@ -563,6 +585,7 @@ function useAppState() {
             client_request_id: requestId,
             selectedSecid,
             includeDiary,
+            model,
           },
           signal,
         },
@@ -584,6 +607,7 @@ function useAppState() {
         role: "user",
         content: text,
         status: "local_demo",
+        model_id: null,
         client_request_id: requestId,
         created_at: now,
       },
@@ -594,6 +618,7 @@ function useAppState() {
         role: "assistant",
         content,
         status: "local_demo",
+        model_id: null,
         client_request_id: requestId,
         created_at: now,
       },

@@ -15,6 +15,7 @@ import { AppProvider } from "./store";
 import App from "./App";
 import "./styles.css";
 import "./layout.css";
+import "./usability.css";
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <BrowserRouter>

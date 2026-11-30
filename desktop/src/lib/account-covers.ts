@@ -4,6 +4,7 @@ export const ACCOUNT_COVERS: readonly {
   id: AccountCoverId;
   label: string;
   gradient: string;
+  text?: string;
 }[] = [
   {
     id: "teal-blue",
@@ -34,6 +35,23 @@ export const ACCOUNT_COVERS: readonly {
     id: "graphite",
     label: "Графитовая",
     gradient: "linear-gradient(130deg, #303644, #535c72)",
+  },
+  {
+    id: "sunshine",
+    label: "Солнечная",
+    gradient: "linear-gradient(130deg, #ffe278, #f2b93a)",
+    text: "#342408",
+  },
+  {
+    id: "coral",
+    label: "Красно-коралловая",
+    gradient: "linear-gradient(130deg, #b52638, #92224f)",
+  },
+  {
+    id: "leaf",
+    label: "Зелёная",
+    gradient: "linear-gradient(130deg, #b6e794, #76c895)",
+    text: "#173d2a",
   },
 ];
 export function normalizeCoverId(value: unknown): AccountCoverId {

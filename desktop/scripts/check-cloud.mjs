@@ -87,6 +87,12 @@ try {
       .update({ stocks: 20, bonds: 55, funds: 20, cash: 5 })
       .eq("user_id", a.user.id),
   );
+  ok(
+    await a.client
+      .from("settings")
+      .update({ assistant_model: "deepseek-v4-pro" })
+      .eq("user_id", a.user.id),
+  );
   ok(await a.client.auth.signOut());
   ok(
     await a.client.auth.signInWithPassword({
@@ -99,6 +105,16 @@ try {
   assert.equal(restored.length, 1);
   assert.equal(restored[0].cover_id, "rose");
   assert.equal(restored[0].name, "Сохранённый счёт A");
+  assert.equal(
+    ok(await a.client.from("settings").select("assistant_model").single())
+      .assistant_model,
+    "deepseek-v4-pro",
+  );
+  assert.equal(
+    ok(await b.client.from("settings").select("assistant_model").single())
+      .assistant_model,
+    "deepseek-flash",
+  );
   assert.equal(
     ok(await a.client.from("profiles").select("display_name").single())
       .display_name,
@@ -204,6 +220,7 @@ try {
     amount_rub: "100",
     fee_rub: "0",
     note: "Проверка идемпотентности",
+    mood: "сомневаюсь",
     client_request_id: crypto.randomUUID(),
   };
   const saved = await Promise.all(
@@ -212,6 +229,17 @@ try {
     ),
   );
   assert.equal(new Set(saved.map((o) => o.id)).size, 1);
+  assert(saved.every((o) => o.mood === "сомневаюсь"));
+  assert.equal(
+    ok(
+      await a.client
+        .from("diary_entries")
+        .select("mood")
+        .eq("operation_id", saved[0].id)
+        .single(),
+    ).mood,
+    "сомневаюсь",
+  );
   assert.equal(ok(await a.client.from("operations").select("*")).length, 10);
   ok(await a.client.rpc("delete_account", { p_account_id: accountsA[0].id }));
   ok(await a.client.rpc("bootstrap_demo_user"));

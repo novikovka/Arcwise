@@ -5,7 +5,9 @@ import { MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import { useApp, message } from "../store";
 import { decimal, ledger, num, portfolio, rub, sorted } from "../lib/finance";
 import { uid } from "../lib/demo";
-import type { Account, Operation, OperationType } from "../types";
+import { DECISION_MOODS } from "../lib/moods";
+import { OperationRiskPanel } from "../components/operation-risk";
+import type { Account, DecisionMood, Operation, OperationType } from "../types";
 import {
   Btn,
   Card,
@@ -18,7 +20,6 @@ import {
   Go,
   Modal,
   NewOperation,
-  Progress,
   Stat,
   Title,
 } from "../components/ui";
@@ -224,56 +225,66 @@ export function Accounts() {
           <strong className="header-total">{rub(p.total)}</strong>
         </div>
       </Title>
-      <div className="grid accounts-grid">
-        {data.accounts.map((a) => {
-          const v = portfolio(
-            data.operations.filter((o) => o.account_id === a.id),
-            data.instruments,
-            quotes,
-          );
-          return (
-            <Card key={a.id} className="account-card">
-              <AccountCover
-                name={a.name}
-                accountType={a.account_type}
-                broker={a.broker_label}
-                coverId={normalizeCoverId(a.cover_id)}
-                value={rub(v.total)}
-                isDemo={a.is_demo}
+      <div className="grid accounts-layout">
+        <div className="grid accounts-grid">
+          {!data.accounts.length && (
+            <Card className="empty-accounts">
+              <Empty
+                title="Пока нет счетов"
+                text="Создайте первый счёт в форме справа. Новый счёт начнётся с нулевого остатка."
               />
-              {v.partial && (
-                <small className="warning">
-                  Частичная оценка: есть позиции без цены
-                </small>
-              )}
-              <div className="stacked-bar">
-                {classes.map((k) => (
-                  <span
-                    key={k}
-                    style={{
-                      width: `${v.total.gt(0) ? v.classes[k].div(v.total).times(100).toNumber() : 0}%`,
-                      background: classColors[k],
-                    }}
-                  />
-                ))}
-              </div>
-              <p className="small">
-                {v.positions.length} позиций · деньги {rub(v.cash)}
-              </p>
-              <p className="muted small">
-                {a.broker_label} · открыт{" "}
-                {new Date(a.created_at).toLocaleDateString("ru-RU")}
-                {a.is_demo ? " · синтетические учебные операции" : ""}
-              </p>
-              <div className="actions">
-                <Btn onClick={() => setEdit(a)}>Изменить</Btn>
-                <Go primary to={"/portfolio?account=" + a.id}>
-                  Позиции счёта
-                </Go>
-              </div>
             </Card>
-          );
-        })}
+          )}
+          {data.accounts.map((a) => {
+            const v = portfolio(
+              data.operations.filter((o) => o.account_id === a.id),
+              data.instruments,
+              quotes,
+            );
+            return (
+              <Card key={a.id} className="account-card">
+                <AccountCover
+                  name={a.name}
+                  accountType={a.account_type}
+                  broker={a.broker_label}
+                  coverId={normalizeCoverId(a.cover_id)}
+                  value={rub(v.total)}
+                  isDemo={a.is_demo}
+                />
+                {v.partial && (
+                  <small className="warning">
+                    Частичная оценка: есть позиции без цены
+                  </small>
+                )}
+                <div className="stacked-bar">
+                  {classes.map((k) => (
+                    <span
+                      key={k}
+                      style={{
+                        width: `${v.total.gt(0) ? v.classes[k].div(v.total).times(100).toNumber() : 0}%`,
+                        background: classColors[k],
+                      }}
+                    />
+                  ))}
+                </div>
+                <p className="small">
+                  {v.positions.length} позиций · деньги {rub(v.cash)}
+                </p>
+                <p className="muted small">
+                  {a.broker_label} · открыт{" "}
+                  {new Date(a.created_at).toLocaleDateString("ru-RU")}
+                  {a.is_demo ? " · синтетические учебные операции" : ""}
+                </p>
+                <div className="actions">
+                  <Btn onClick={() => setEdit(a)}>Изменить</Btn>
+                  <Go primary to={"/portfolio?account=" + a.id}>
+                    Позиции счёта
+                  </Go>
+                </div>
+              </Card>
+            );
+          })}
+        </div>
         <Card className="new-account">
           <div className="ticker">
             <Plus size={20} />
@@ -393,6 +404,7 @@ export function OperationForm() {
   const [amount, setAmount] = useState(existing?.amount_rub ?? "");
   const [fee, setFee] = useState(existing?.fee_rub ?? "0");
   const [note, setNote] = useState(existing?.note ?? "");
+  const [mood, setMood] = useState<DecisionMood | "">(existing?.mood ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const request = useRef<{ signature: string; op: Operation } | null>(null);
@@ -410,6 +422,7 @@ export function OperationForm() {
     amount_rub: trade ? null : decimal(amount).toString(),
     fee_rub: linked ? decimal(fee).toString() : "0",
     note: note.trim(),
+    mood: mood || null,
     created_at: existing?.created_at ?? new Date().toISOString(),
     client_request_id: existing?.client_request_id ?? uid(),
   });
@@ -448,6 +461,7 @@ export function OperationForm() {
         amount,
         fee,
         note,
+        mood,
       });
       if (request.current?.signature !== signature)
         request.current = { signature, op: makeOperation() };
@@ -459,6 +473,7 @@ export function OperationForm() {
         setAmount("");
         setFee("0");
         setNote("");
+        setMood("");
       } else navigate("/operations" + (account ? "?account=" + account : ""));
     } catch (e) {
       setError(message(e));
@@ -640,6 +655,17 @@ export function OperationForm() {
                 onChange={(e) => setNote(e.target.value)}
               />
             </Field>
+            <Field label="Настроение при решении">
+              <select
+                value={mood}
+                onChange={(e) => setMood(e.target.value as DecisionMood | "")}
+              >
+                <option value="">Не выбрано</option>
+                {DECISION_MOODS.map((value) => (
+                  <option key={value}>{value}</option>
+                ))}
+              </select>
+            </Field>
             <ErrorBox>{error}</ErrorBox>
             {!data.accounts.length && (
               <ErrorBox>
@@ -691,26 +717,9 @@ export function OperationForm() {
             )}
             <p className="warning small">{previewError}</p>
           </Card>
-          <Card>
-            <h2>✦ Ассистент подсказывает</h2>
-            <p>
-              Перед покупкой сравните долю класса с целевой структурой. Все
-              операции здесь — записи учёта; поручений брокеру приложение не
-              отправляет.
-            </p>
-            <Progress
-              value={
-                data.targets[
-                  data.instruments.find((i) => i.secid === secid)
-                    ?.asset_class ?? "stocks"
-                ]
-              }
-            />
-            <p className="muted small">
-              Цена сделки всегда указывается в рублях за одну бумагу.
-            </p>
-            <Go to="/goals">Посмотреть цели</Go>
-          </Card>
+          <OperationRiskPanel
+            operation={after && !previewError ? makeOperation() : null}
+          />
         </div>
       </div>
     </>

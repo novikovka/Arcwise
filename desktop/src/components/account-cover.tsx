@@ -25,7 +25,13 @@ export function AccountCover({
     <div
       className={`account-cover cover-${cover.id} ${preview ? "account-cover-preview" : ""}`}
       data-cover-id={cover.id}
-      style={{ background: cover.gradient }}
+      style={
+        {
+          background: cover.gradient,
+          color: cover.text ?? "#fff",
+          "--cover-ink": cover.text ?? "#fff",
+        } as React.CSSProperties
+      }
       aria-label={preview ? "Предварительный вид счёта" : undefined}
     >
       <div className="section-heading">
@@ -70,7 +76,12 @@ export function CoverPicker({
             />
             <span
               className="cover-thumbnail"
-              style={{ background: cover.gradient }}
+              style={
+                {
+                  background: cover.gradient,
+                  "--cover-ink": cover.text ?? "#fff",
+                } as React.CSSProperties
+              }
             >
               <span className="cover-mini-lines" />
               <span className="cover-selected-mark" aria-hidden="true">

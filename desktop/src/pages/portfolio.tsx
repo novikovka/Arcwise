@@ -65,7 +65,17 @@ function Attention() {
   );
 }
 export function Overview() {
-  const { data, refreshQuotes, refreshing } = useApp();
+  const { data, refreshQuotes, refreshing, quotes, preview, quoteError } =
+    useApp();
+  const fetched = Object.values(quotes)
+    .map((q) => Date.parse(q.fetchedAt))
+    .filter(Number.isFinite);
+  const updatedAt = fetched.length
+    ? new Date(Math.max(...fetched)).toLocaleTimeString("ru-RU", {
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : null;
   const p = usePortfolio();
   const largest = [...p.positions]
     .sort((a, b) => Number(b.value ?? 0) - Number(a.value ?? 0))
@@ -76,11 +86,36 @@ export function Overview() {
         title="Обзор портфеля"
         eyebrow={`${new Date().toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" })} · ${data.accounts.length} счёт · ${p.positions.length} бумаг`}
       >
-        <Btn disabled={refreshing} onClick={() => void refreshQuotes()}>
-          {refreshing && <RefreshCw size={14} className="spin" />}Обновить цены
-        </Btn>
+        <div className="quote-refresh">
+          <span className="quote-refresh-label" role="status">
+            {refreshing
+              ? "Обновляем котировки…"
+              : preview
+                ? "Демокотировки"
+                : updatedAt
+                  ? `Котировки · ${updatedAt}`
+                  : "Котировки не загружены"}
+            <small>
+              {preview
+                ? "Локальный просмотр"
+                : data.settings.quote_refresh === "60"
+                  ? "Авто · каждые 60 секунд"
+                  : "Ручное обновление"}
+            </small>
+          </span>
+          <Btn
+            className="icon-button"
+            aria-label="Обновить котировки"
+            title="Обновить котировки MOEX"
+            disabled={refreshing}
+            onClick={() => void refreshQuotes()}
+          >
+            <RefreshCw size={18} className={refreshing ? "spin" : ""} />
+          </Btn>
+        </div>
         <NewOperation />
       </Title>
+      <ErrorBox retry={() => void refreshQuotes()}>{quoteError}</ErrorBox>
       <Card className="assistant-banner">
         <div className="spark">
           <Sparkles size={21} />

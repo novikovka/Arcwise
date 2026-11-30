@@ -228,9 +228,10 @@ body {
   left: 10px;
   width: 44%;
   height: 5px;
-  background: #fff;
+  background: var(--cover-ink, #fff);
   border-radius: 3px;
-  box-shadow: 0 12px 0 rgb(255 255 255 / 65%);
+  box-shadow: 0 12px 0
+    color-mix(in srgb, var(--cover-ink, #fff) 65%, transparent);
 }
 .cover-selected-mark {
   position: absolute;

@@ -12,7 +12,17 @@ export interface Account {
   created_at: string;
 }
 export type AccountCoverId =
-  "teal-blue" | "violet" | "sky" | "emerald" | "rose" | "graphite";
+  | "teal-blue"
+  | "violet"
+  | "sky"
+  | "emerald"
+  | "rose"
+  | "graphite"
+  | "sunshine"
+  | "coral"
+  | "leaf";
+export type AssistantModelId = "deepseek-flash" | "deepseek-v4-pro";
+export type DecisionMood = "по плану" | "сомневаюсь" | "тревожно";
 export interface Operation {
   id: string;
   user_id: string;
@@ -25,6 +35,7 @@ export interface Operation {
   amount_rub: string | null;
   fee_rub: string;
   note: string;
+  mood?: DecisionMood | null;
   created_at: string;
   client_request_id: string;
 }
@@ -38,6 +49,20 @@ export interface Instrument {
   currency: string;
   price_kind: "rub" | "percent";
   face_value: string | null;
+  risk_facts?: InstrumentRiskFacts | null;
+}
+export interface InstrumentRiskFacts {
+  issuer_id?: string;
+  issuer_name?: string;
+  credit_rating?: string;
+  rating_scale?: "ru_national";
+  rating_agency?: string;
+  rating_source_url?: string;
+  rating_as_of?: string;
+  subordinated?: boolean;
+  maturity_date?: string;
+  source_url?: string;
+  as_of?: string;
 }
 export interface Quote {
   secid: string;
@@ -65,6 +90,7 @@ export interface Settings {
   allow_diary_context: boolean;
   mask_account_names: boolean;
   notification_rules: Record<string, boolean>;
+  assistant_model?: AssistantModelId;
 }
 export interface DiaryEntry {
   id: string;
@@ -92,6 +118,7 @@ export interface Message {
   status: string;
   client_request_id: string;
   created_at: string;
+  model_id?: AssistantModelId | null;
 }
 export interface Notification {
   id: string;
