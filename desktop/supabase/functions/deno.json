@@ -1,0 +1,7 @@
+{
+  "imports": {
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@2.86.0",
+    "decimal.js": "npm:decimal.js@10.6.0"
+  },
+  "compilerOptions": { "lib": ["deno.window", "dom", "esnext"], "strict": true }
+}

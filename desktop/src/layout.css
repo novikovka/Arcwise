@@ -1,0 +1,361 @@
+/* Shared desktop frame; overrides the original viewport-sized screen layouts. */
+:root {
+  --layout-padding: clamp(24px, 1.667vw, 32px);
+  --layout-gap: 24px;
+  --sidebar-width: 234px;
+}
+body {
+  min-width: 0;
+}
+.app-shell {
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  gap: var(--layout-gap);
+  padding: var(--layout-padding);
+  min-height: 100dvh;
+  align-items: start;
+}
+.app-shell .sidebar {
+  width: var(--sidebar-width);
+  min-width: 0;
+  min-height: 0;
+  top: var(--layout-padding);
+  height: calc(100dvh - 2 * var(--layout-padding));
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.sidebar nav {
+  flex-shrink: 0;
+}
+.sidebar .brand {
+  flex-shrink: 0;
+}
+.main {
+  min-width: 0;
+  width: 100%;
+}
+.app-container {
+  width: 100%;
+  max-width: 1440px;
+  min-width: 0;
+  margin-inline: auto;
+}
+.app-container > * {
+  min-width: 0;
+}
+.page-header {
+  flex-wrap: wrap;
+}
+.title-content,
+.title-content > div {
+  min-width: 0;
+}
+.title-content h1 {
+  overflow-wrap: anywhere;
+}
+.page-header > .actions {
+  min-width: 0;
+  max-width: 100%;
+  flex-shrink: 1;
+}
+.actions {
+  min-width: 0;
+}
+.table-scroll {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.portfolio-table table {
+  min-width: 900px;
+}
+.portfolio-table > .section-heading {
+  flex-wrap: wrap;
+}
+.journal-filters {
+  flex-wrap: wrap;
+}
+.journal-filters > .pill-input {
+  min-width: 180px;
+}
+.operation-form .type-tabs {
+  flex-wrap: wrap;
+}
+.operation-total {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.field input,
+.field select,
+.field textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+.operation-info {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.operation-row > b {
+  flex-shrink: 0;
+}
+.toast {
+  left: 50%;
+  max-width: min(560px, calc(100% - 48px));
+}
+
+/* Each account owns its cover. Reordering the list cannot change its appearance. */
+.accounts-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  align-items: start;
+}
+.account-cover {
+  color: #fff;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+}
+.account-cover .section-heading {
+  align-items: flex-start;
+}
+.account-cover h2 {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.account-cover .badge {
+  color: #fff;
+  background: rgb(255 255 255 / 18%);
+  flex-shrink: 0;
+  max-width: 52%;
+  white-space: normal;
+  text-align: center;
+}
+.account-cover > strong {
+  font-size: clamp(27px, 2.3vw, 34px);
+}
+.account-cover > small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.account-cover-preview {
+  min-height: 144px;
+  padding: 16px;
+  margin-top: 12px;
+}
+.account-cover-preview .section-heading {
+  margin-bottom: 12px;
+}
+.account-cover-preview h2 {
+  font-size: 17px;
+}
+.account-cover-preview > strong {
+  font-size: 28px;
+}
+.new-account {
+  min-width: 0;
+}
+.cover-picker {
+  border: 0;
+  padding: 0;
+  margin: 16px 0 0;
+  min-width: 0;
+}
+.cover-picker legend {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.cover-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.cover-option {
+  position: relative;
+  padding: 5px;
+  border: 2px solid transparent;
+  border-radius: 13px;
+  cursor: pointer;
+  min-width: 0;
+}
+.cover-option > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 1;
+}
+.cover-option > span:last-child {
+  display: block;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--muted);
+  margin-top: 5px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.cover-option:hover {
+  background: var(--control-bg);
+}
+.cover-option.is-selected {
+  border-color: var(--brand);
+  background: var(--control-bg);
+}
+.cover-option.is-selected > span:last-child {
+  color: var(--text);
+  font-weight: 800;
+}
+.cover-option:has(input:focus-visible) {
+  outline: 3px solid var(--brand);
+  outline-offset: 3px;
+}
+.cover-picker:disabled .cover-option {
+  cursor: default;
+  opacity: 0.65;
+}
+.cover-thumbnail {
+  position: relative;
+  display: block;
+  height: 48px;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 22%);
+}
+.cover-mini-lines {
+  position: absolute;
+  top: 13px;
+  left: 10px;
+  width: 44%;
+  height: 5px;
+  background: #fff;
+  border-radius: 3px;
+  box-shadow: 0 12px 0 rgb(255 255 255 / 65%);
+}
+.cover-selected-mark {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  color: #fff;
+  background: rgb(0 0 0 / 26%);
+}
+.cover-selected-mark:empty {
+  display: none;
+}
+
+/* Chat occupies the available height; only the message stream scrolls. */
+.app-shell--chat .app-container {
+  height: calc(100dvh - 2 * var(--layout-padding));
+  display: flex;
+  flex-direction: column;
+}
+.app-shell--chat .page-header {
+  flex-shrink: 0;
+}
+.app-shell--chat .assistant-layout {
+  flex: 1;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+}
+.app-shell--chat .chat {
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+}
+.app-shell--chat .chat-messages {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+.chat-composer {
+  flex-shrink: 0;
+}
+.app-shell--chat .chat-context {
+  max-height: 100%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.message-text {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.auth-card {
+  transform: none;
+}
+.connection-notice {
+  font-size: 12px;
+  border: 1px solid var(--control-border);
+  background: var(--control-bg);
+  border-radius: 16px;
+  padding: 12px;
+  margin: 12px 0;
+  color: var(--muted);
+}
+.connection-notice b {
+  color: var(--text);
+}
+.connection-notice p {
+  margin: 5px 0 0;
+}
+.connection-notice summary {
+  cursor: pointer;
+  margin-top: 8px;
+  font-weight: 700;
+  color: var(--brand);
+}
+[data-theme="light"] .app-container:has(.profile-layout) > .page-header,
+[data-theme="light"] .app-container:has(.plans-layout) > .page-header {
+  margin-bottom: 3px;
+}
+
+@media (max-width: 1150px) and (min-width: 851px) {
+  .assistant-layout {
+    grid-template-columns: minmax(0, 1.8fr) minmax(240px, 1fr);
+  }
+  .page-header h1 {
+    font-size: 29px;
+  }
+  .accounts-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  }
+}
+@media (max-width: 850px) {
+  :root {
+    --layout-padding: 16px;
+  }
+  .app-shell {
+    display: block;
+  }
+  .app-shell .sidebar {
+    position: relative;
+    width: 100%;
+    height: auto;
+    top: 0;
+    overflow: visible;
+  }
+  .app-shell--chat .app-container {
+    height: auto;
+  }
+  .app-shell--chat .assistant-layout {
+    grid-template-rows: auto;
+  }
+  .app-shell--chat .chat {
+    height: 650px;
+    min-height: 0;
+  }
+  .app-shell--chat .chat-context {
+    max-height: none;
+    overflow: visible;
+  }
+  .accounts-grid {
+    grid-template-columns: 1fr;
+  }
+  .operation-date {
+    grid-template-columns: 1fr;
+  }
+}

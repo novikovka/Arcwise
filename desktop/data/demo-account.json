@@ -1,0 +1,209 @@
+{
+  "schemaVersion": 1,
+  "description": "Синтетический пример. Цены не являются текущими данными MOEX.",
+  "account": {
+    "name": "Тестовый счёт",
+    "brokerLabel": "Демонстрационный",
+    "accountType": "broker",
+    "isDemo": true
+  },
+  "targets": {
+    "stocks": 15,
+    "bonds": 60,
+    "funds": 20,
+    "cash": 5
+  },
+  "instruments": [
+    {
+      "secid": "SBER",
+      "title": "Сбербанк",
+      "assetClass": "stocks",
+      "engine": "stock",
+      "market": "shares",
+      "board": "TQBR",
+      "currency": "RUB",
+      "priceKind": "rub",
+      "faceValue": null,
+      "demoQuoteRub": "285.80",
+      "demoQuoteSource": "synthetic_demo"
+    },
+    {
+      "secid": "YDEX",
+      "title": "Яндекс",
+      "assetClass": "stocks",
+      "engine": "stock",
+      "market": "shares",
+      "board": "TQBR",
+      "currency": "RUB",
+      "priceKind": "rub",
+      "faceValue": null,
+      "demoQuoteRub": "4348.00",
+      "demoQuoteSource": "synthetic_demo"
+    },
+    {
+      "secid": "GAZP",
+      "title": "Газпром",
+      "assetClass": "stocks",
+      "engine": "stock",
+      "market": "shares",
+      "board": "TQBR",
+      "currency": "RUB",
+      "priceKind": "rub",
+      "faceValue": null,
+      "demoQuoteRub": "125.00",
+      "demoQuoteSource": "synthetic_demo"
+    },
+    {
+      "secid": "LKOH",
+      "title": "Лукойл",
+      "assetClass": "stocks",
+      "engine": "stock",
+      "market": "shares",
+      "board": "TQBR",
+      "currency": "RUB",
+      "priceKind": "rub",
+      "faceValue": null,
+      "demoQuoteRub": "6650.00",
+      "demoQuoteSource": "synthetic_demo"
+    },
+    {
+      "secid": "SBMX",
+      "title": "Фонд на индекс",
+      "assetClass": "funds",
+      "engine": "stock",
+      "market": "shares",
+      "board": "TQTF",
+      "currency": "RUB",
+      "priceKind": "rub",
+      "faceValue": null,
+      "demoQuoteRub": "26.00",
+      "demoQuoteSource": "synthetic_demo"
+    },
+    {
+      "secid": "LQDT",
+      "title": "Фонд ликвидности",
+      "assetClass": "funds",
+      "engine": "stock",
+      "market": "shares",
+      "board": "TQTF",
+      "currency": "RUB",
+      "priceKind": "rub",
+      "faceValue": null,
+      "demoQuoteRub": "1.87",
+      "demoQuoteSource": "synthetic_demo"
+    },
+    {
+      "secid": "SU26238RMFS4",
+      "title": "ОФЗ 26238",
+      "assetClass": "bonds",
+      "engine": "stock",
+      "market": "bonds",
+      "board": "TQOB",
+      "currency": "RUB",
+      "priceKind": "percent",
+      "faceValue": "1000.00",
+      "demoQuoteRub": "584.10",
+      "demoQuoteSource": "synthetic_demo"
+    },
+    {
+      "secid": "SU26243RMFS4",
+      "title": "ОФЗ 26243",
+      "assetClass": "bonds",
+      "engine": "stock",
+      "market": "bonds",
+      "board": "TQOB",
+      "currency": "RUB",
+      "priceKind": "percent",
+      "faceValue": "1000.00",
+      "demoQuoteRub": "917.30",
+      "demoQuoteSource": "synthetic_demo"
+    }
+  ],
+  "operations": [
+    {
+      "type": "DEPOSIT",
+      "daysFromSignup": -100,
+      "amountRub": "600000.00",
+      "feeRub": "0.00",
+      "note": "Демонстрационное пополнение"
+    },
+    {
+      "type": "BUY",
+      "secid": "SBER",
+      "daysFromSignup": -90,
+      "quantity": 300,
+      "priceRub": "274.30",
+      "feeRub": "0.00",
+      "note": "Учебная операция для демонстрации интерфейса"
+    },
+    {
+      "type": "BUY",
+      "secid": "YDEX",
+      "daysFromSignup": -80,
+      "quantity": 6,
+      "priceRub": "5091.00",
+      "feeRub": "0.00",
+      "note": "Учебная операция для демонстрации интерфейса"
+    },
+    {
+      "type": "BUY",
+      "secid": "GAZP",
+      "daysFromSignup": -70,
+      "quantity": 100,
+      "priceRub": "130.00",
+      "feeRub": "0.00",
+      "note": "Учебная операция для демонстрации интерфейса"
+    },
+    {
+      "type": "BUY",
+      "secid": "LKOH",
+      "daysFromSignup": -60,
+      "quantity": 10,
+      "priceRub": "6500.00",
+      "feeRub": "0.00",
+      "note": "Учебная операция для демонстрации интерфейса"
+    },
+    {
+      "type": "BUY",
+      "secid": "SBMX",
+      "daysFromSignup": -50,
+      "quantity": 100,
+      "priceRub": "25.00",
+      "feeRub": "0.00",
+      "note": "Учебная операция для демонстрации интерфейса"
+    },
+    {
+      "type": "BUY",
+      "secid": "LQDT",
+      "daysFromSignup": -40,
+      "quantity": 33000,
+      "priceRub": "1.77",
+      "feeRub": "0.00",
+      "note": "Учебная операция для демонстрации интерфейса"
+    },
+    {
+      "type": "BUY",
+      "secid": "SU26238RMFS4",
+      "daysFromSignup": -30,
+      "quantity": 120,
+      "priceRub": "547.40",
+      "feeRub": "0.00",
+      "note": "Учебная операция для демонстрации интерфейса"
+    },
+    {
+      "type": "BUY",
+      "secid": "SU26243RMFS4",
+      "daysFromSignup": -20,
+      "quantity": 70,
+      "priceRub": "889.50",
+      "feeRub": "0.00",
+      "note": "Учебная операция для демонстрации интерфейса"
+    }
+  ],
+  "expected": {
+    "positionCount": 8,
+    "operationCount": 9,
+    "cashRub": "220301.00",
+    "valueAtDemoQuotesRub": "609742.00"
+  }
+}

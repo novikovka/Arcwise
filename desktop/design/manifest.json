@@ -1,0 +1,275 @@
+{
+  "checkedOn": "2026-11-26",
+  "references": [
+    {
+      "theme": "light",
+      "screen": "01",
+      "localFile": "desktop/light/01.png",
+      "originalName": "01___Обзор_портфеля_Arcwise.png",
+      "driveId": "1NvVVKIpCt-NFvj-pMC-RKMjvA1hg2l4-",
+      "sourceUrl": "https://drive.google.com/file/d/1NvVVKIpCt-NFvj-pMC-RKMjvA1hg2l4-/view?usp=drivesdk",
+      "sizeBytes": 528218
+    },
+    {
+      "theme": "light",
+      "screen": "02",
+      "localFile": "desktop/light/02.png",
+      "originalName": "02___AI-ассистент_Arcwise.png",
+      "driveId": "1ZfTXQkUGP44uqd3HwAhhXp1QbgVDn3QB",
+      "sourceUrl": "https://drive.google.com/file/d/1ZfTXQkUGP44uqd3HwAhhXp1QbgVDn3QB/view?usp=drivesdk",
+      "sizeBytes": 565985
+    },
+    {
+      "theme": "light",
+      "screen": "03",
+      "localFile": "desktop/light/03.png",
+      "originalName": "03___Портфель_Arcwise.png",
+      "driveId": "1aYZ8_m_2okOcRqI51Pz5wOR4VFVUvRD8",
+      "sourceUrl": "https://drive.google.com/file/d/1aYZ8_m_2okOcRqI51Pz5wOR4VFVUvRD8/view?usp=drivesdk",
+      "sizeBytes": 515483
+    },
+    {
+      "theme": "light",
+      "screen": "04",
+      "localFile": "desktop/light/04.png",
+      "originalName": "04___Карточка_бумаги___Яндекс_Arcwise.png",
+      "driveId": "1fzwIK69axP2nQ9MYtUXuMQCaPEpKxJNM",
+      "sourceUrl": "https://drive.google.com/file/d/1fzwIK69axP2nQ9MYtUXuMQCaPEpKxJNM/view?usp=drivesdk",
+      "sizeBytes": 555314
+    },
+    {
+      "theme": "light",
+      "screen": "05",
+      "localFile": "desktop/light/05.png",
+      "originalName": "05___Новая_операция_Arcwise.png",
+      "driveId": "1HHPhuoZRgRcNIo8EITT2XqYKiTjXqX4i",
+      "sourceUrl": "https://drive.google.com/file/d/1HHPhuoZRgRcNIo8EITT2XqYKiTjXqX4i/view?usp=drivesdk",
+      "sizeBytes": 491432
+    },
+    {
+      "theme": "light",
+      "screen": "06",
+      "localFile": "desktop/light/06.png",
+      "originalName": "06___Журнал_операций_Arcwise.png",
+      "driveId": "15EjGMPiU4q3Kgsh9G4sbe3de3dNK1kBC",
+      "sourceUrl": "https://drive.google.com/file/d/15EjGMPiU4q3Kgsh9G4sbe3de3dNK1kBC/view?usp=drivesdk",
+      "sizeBytes": 483527
+    },
+    {
+      "theme": "light",
+      "screen": "07",
+      "localFile": "desktop/light/07.png",
+      "originalName": "07___Счета_Arcwise.png",
+      "driveId": "1VkEaN6Dqmyk93K7V-ZBOZiFH61yZ_M8b",
+      "sourceUrl": "https://drive.google.com/file/d/1VkEaN6Dqmyk93K7V-ZBOZiFH61yZ_M8b/view?usp=drivesdk",
+      "sizeBytes": 481502
+    },
+    {
+      "theme": "light",
+      "screen": "08",
+      "localFile": "desktop/light/08.png",
+      "originalName": "08___Цели_и_ребалансировка_Arcwise.png",
+      "driveId": "1LELjPt8QLiVbi2WQvaAXzFVSfgU2SiY2",
+      "sourceUrl": "https://drive.google.com/file/d/1LELjPt8QLiVbi2WQvaAXzFVSfgU2SiY2/view?usp=drivesdk",
+      "sizeBytes": 478979
+    },
+    {
+      "theme": "light",
+      "screen": "09",
+      "localFile": "desktop/light/09.png",
+      "originalName": "09___Риск-профиль_Arcwise.png",
+      "driveId": "1QD-miSiHIjJOefqreQTHCQv-Y9e1Twv8",
+      "sourceUrl": "https://drive.google.com/file/d/1QD-miSiHIjJOefqreQTHCQv-Y9e1Twv8/view?usp=drivesdk",
+      "sizeBytes": 509422
+    },
+    {
+      "theme": "light",
+      "screen": "10",
+      "localFile": "desktop/light/10.png",
+      "originalName": "10___Дневник_инвестора_Arcwise.png",
+      "driveId": "19hJRfeD7FA-vEyxxByEfztdeFWU8D0Cu",
+      "sourceUrl": "https://drive.google.com/file/d/19hJRfeD7FA-vEyxxByEfztdeFWU8D0Cu/view?usp=drivesdk",
+      "sizeBytes": 632553
+    },
+    {
+      "theme": "light",
+      "screen": "11",
+      "localFile": "desktop/light/11.png",
+      "originalName": "11___Уведомления_Arcwise.png",
+      "driveId": "138Zvz_cvr6TUER_Rr6szf2N4tZ2fQ2EF",
+      "sourceUrl": "https://drive.google.com/file/d/138Zvz_cvr6TUER_Rr6szf2N4tZ2fQ2EF/view?usp=drivesdk",
+      "sizeBytes": 556707
+    },
+    {
+      "theme": "light",
+      "screen": "12",
+      "localFile": "desktop/light/12.png",
+      "originalName": "12___Настройки_Arcwise.png",
+      "driveId": "1Lc-zqWVfA0SJ_0l5HqL479L5Um0NWphS",
+      "sourceUrl": "https://drive.google.com/file/d/1Lc-zqWVfA0SJ_0l5HqL479L5Um0NWphS/view?usp=drivesdk",
+      "sizeBytes": 453586
+    },
+    {
+      "theme": "light",
+      "screen": "13",
+      "localFile": "desktop/light/13.png",
+      "originalName": "13___Профиль_Arcwise.png",
+      "driveId": "1bXNTKlZYQd2m4ClAGTAQiv_ybaFG_goK",
+      "sourceUrl": "https://drive.google.com/file/d/1bXNTKlZYQd2m4ClAGTAQiv_ybaFG_goK/view?usp=drivesdk",
+      "sizeBytes": 205019
+    },
+    {
+      "theme": "light",
+      "screen": "14",
+      "localFile": "desktop/light/14.png",
+      "originalName": "14___Тарифы_Arcwise.png",
+      "driveId": "1BAfZ-JFlSaqxQqUwkAUBlKO3o5RnYxwu",
+      "sourceUrl": "https://drive.google.com/file/d/1BAfZ-JFlSaqxQqUwkAUBlKO3o5RnYxwu/view?usp=drivesdk",
+      "sizeBytes": 216159
+    },
+    {
+      "theme": "light",
+      "screen": "15",
+      "localFile": "desktop/light/15.png",
+      "originalName": "15___Вход_в_аккаунт_Arcwise.png",
+      "driveId": "1XubbUsJNuPQAgOTH5cPcORLJq3zx9_0F",
+      "sourceUrl": "https://drive.google.com/file/d/1XubbUsJNuPQAgOTH5cPcORLJq3zx9_0F/view?usp=drivesdk",
+      "sizeBytes": 170315
+    },
+    {
+      "theme": "dark",
+      "screen": "07",
+      "localFile": "desktop/dark/07.png",
+      "originalName": "07___Счета_Тёмная_Arcwise.png",
+      "driveId": "1XLF0VAXlG_ebBvSq61SC-A0CDy8-Pnvk",
+      "sourceUrl": "https://drive.google.com/file/d/1XLF0VAXlG_ebBvSq61SC-A0CDy8-Pnvk/view?usp=drivesdk",
+      "sizeBytes": 543395
+    },
+    {
+      "theme": "dark",
+      "screen": "08",
+      "localFile": "desktop/dark/08.png",
+      "originalName": "08___Цели_и_ребалансировка_Тёмная_Arcwise.png",
+      "driveId": "1qazn8Ajpr2RfcgVIc4RD_jMT23vcw2uf",
+      "sourceUrl": "https://drive.google.com/file/d/1qazn8Ajpr2RfcgVIc4RD_jMT23vcw2uf/view?usp=drivesdk",
+      "sizeBytes": 573632
+    },
+    {
+      "theme": "dark",
+      "screen": "09",
+      "localFile": "desktop/dark/09.png",
+      "originalName": "09___Риск-профиль_Тёмная_Arcwise.png",
+      "driveId": "1S_7cUk536Mg6Ef4DXAMmeBrf3-7hQmd0",
+      "sourceUrl": "https://drive.google.com/file/d/1S_7cUk536Mg6Ef4DXAMmeBrf3-7hQmd0/view?usp=drivesdk",
+      "sizeBytes": 577005
+    },
+    {
+      "theme": "dark",
+      "screen": "10",
+      "localFile": "desktop/dark/10.png",
+      "originalName": "10___Дневник_инвестора_Тёмная_Arcwise.png",
+      "driveId": "1hkd8ulHcCezijHdnc7bl__0WifHKA0QV",
+      "sourceUrl": "https://drive.google.com/file/d/1hkd8ulHcCezijHdnc7bl__0WifHKA0QV/view?usp=drivesdk",
+      "sizeBytes": 694215
+    },
+    {
+      "theme": "dark",
+      "screen": "11",
+      "localFile": "desktop/dark/11.png",
+      "originalName": "11___Уведомления_Тёмная_Arcwise.png",
+      "driveId": "1yafkwqOtX-0ESDxrwAVJ5lrZGbL7Q6qT",
+      "sourceUrl": "https://drive.google.com/file/d/1yafkwqOtX-0ESDxrwAVJ5lrZGbL7Q6qT/view?usp=drivesdk",
+      "sizeBytes": 621641
+    },
+    {
+      "theme": "dark",
+      "screen": "12",
+      "localFile": "desktop/dark/12.png",
+      "originalName": "12___Настройки_Тёмная_Arcwise.png",
+      "driveId": "1xUTvJL_0-xDlfOAo3IjXKeD1g1EfXYhI",
+      "sourceUrl": "https://drive.google.com/file/d/1xUTvJL_0-xDlfOAo3IjXKeD1g1EfXYhI/view?usp=drivesdk",
+      "sizeBytes": 519538
+    },
+    {
+      "theme": "dark",
+      "screen": "13",
+      "localFile": "desktop/dark/13.png",
+      "originalName": "13___Профиль_Тёмная_Arcwise.png",
+      "driveId": "1RcAtXkx3q5_pimF-SbWHCyfMKbJ0WLGg",
+      "sourceUrl": "https://drive.google.com/file/d/1RcAtXkx3q5_pimF-SbWHCyfMKbJ0WLGg/view?usp=drivesdk",
+      "sizeBytes": 778799
+    },
+    {
+      "theme": "dark",
+      "screen": "14",
+      "localFile": "desktop/dark/14.png",
+      "originalName": "14___Тарифы_Тёмная_Arcwise.png",
+      "driveId": "1jc2EU1lAblxO_ADRTxR_6g3lxwpKpK5S",
+      "sourceUrl": "https://drive.google.com/file/d/1jc2EU1lAblxO_ADRTxR_6g3lxwpKpK5S/view?usp=drivesdk",
+      "sizeBytes": 750827
+    },
+    {
+      "theme": "dark",
+      "screen": "15",
+      "localFile": "desktop/dark/15.png",
+      "originalName": "15___Вход_в_аккаунт_Тёмная_Arcwise.png",
+      "driveId": "17BJNPQ9QTFfUWc9O8rZAwp_nyu3--zvA",
+      "sourceUrl": "https://drive.google.com/file/d/17BJNPQ9QTFfUWc9O8rZAwp_nyu3--zvA/view?usp=drivesdk",
+      "sizeBytes": 698565
+    },
+    {
+      "theme": "dark",
+      "screen": "01",
+      "localFile": "desktop/dark/01.png",
+      "originalName": "01___Обзор_портфеля_Тёмная_Arcwise.png",
+      "driveId": "1GKe46wW28sQ6LZX-31F069WPhkfqU23F",
+      "sourceUrl": "https://drive.google.com/file/d/1GKe46wW28sQ6LZX-31F069WPhkfqU23F/view?usp=drivesdk",
+      "sizeBytes": 904700
+    },
+    {
+      "theme": "dark",
+      "screen": "02",
+      "localFile": "desktop/dark/02.png",
+      "originalName": "02___AI-ассистент_Тёмная_Arcwise.png",
+      "driveId": "1enK2iHLPNTBETPsxMTfgigPEo-eKb71U",
+      "sourceUrl": "https://drive.google.com/file/d/1enK2iHLPNTBETPsxMTfgigPEo-eKb71U/view?usp=drivesdk",
+      "sizeBytes": 672562
+    },
+    {
+      "theme": "dark",
+      "screen": "03",
+      "localFile": "desktop/dark/03.png",
+      "originalName": "03___Портфель_Тёмная_Arcwise.png",
+      "driveId": "1stWWRLpa9lIkJG3zuEHUKo5gOQkanT3q",
+      "sourceUrl": "https://drive.google.com/file/d/1stWWRLpa9lIkJG3zuEHUKo5gOQkanT3q/view?usp=drivesdk",
+      "sizeBytes": 608003
+    },
+    {
+      "theme": "dark",
+      "screen": "04",
+      "localFile": "desktop/dark/04.png",
+      "originalName": "04___Карточка_бумаги___Яндекс_Тёмная_Arcwise.png",
+      "driveId": "1AMEC1pQGEWp8guxkPjkuYMvbK5B6IIqq",
+      "sourceUrl": "https://drive.google.com/file/d/1AMEC1pQGEWp8guxkPjkuYMvbK5B6IIqq/view?usp=drivesdk",
+      "sizeBytes": 622582
+    },
+    {
+      "theme": "dark",
+      "screen": "05",
+      "localFile": "desktop/dark/05.png",
+      "originalName": "05___Новая_операция_Тёмная_Arcwise.png",
+      "driveId": "1P-EUyIoYIPlGF8Kdrp6IwXhvL2U21hO-",
+      "sourceUrl": "https://drive.google.com/file/d/1P-EUyIoYIPlGF8Kdrp6IwXhvL2U21hO-/view?usp=drivesdk",
+      "sizeBytes": 590679
+    },
+    {
+      "theme": "dark",
+      "screen": "06",
+      "localFile": "desktop/dark/06.png",
+      "originalName": "06___Журнал_операций_Тёмная_Arcwise.png",
+      "driveId": "1m1yYVRWG271m2aj-i597SXo7wGckCXwv",
+      "sourceUrl": "https://drive.google.com/file/d/1m1yYVRWG271m2aj-i597SXo7wGckCXwv/view?usp=drivesdk",
+      "sizeBytes": 577766
+    }
+  ]
+}

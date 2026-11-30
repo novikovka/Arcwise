@@ -1,0 +1,11 @@
+project_id = "arcwise-web"
+
+# Both the platform and auth.getUser(accessToken) authenticate every user request.
+# Keep both checks enabled. See docs/DEPLOYMENT.md.
+[functions.market-data]
+verify_jwt = true
+import_map = "./functions/deno.json"
+
+[functions.assistant]
+verify_jwt = true
+import_map = "./functions/deno.json"
