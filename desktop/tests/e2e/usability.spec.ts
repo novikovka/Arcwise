@@ -67,7 +67,9 @@ for (const theme of ["light", "dark"])
       await form
         .getByLabel("Название", { exact: true })
         .fill("Новый счёт с длинным названием для проверки высоты карточки");
-      await form.getByLabel("Брокер", { exact: true }).fill("Ручной учёт");
+      await form
+        .getByLabel("Брокер / банк / НПФ", { exact: true })
+        .fill("Ручной учёт");
       await form.getByRole("radio", { name: "Солнечная", exact: true }).check();
       await expect(
         form.getByLabel("Предварительный вид счёта"),
@@ -174,7 +176,7 @@ for (const theme of ["light", "dark"])
         .getByRole("button", { name: "Обновить котировки", exact: true })
         .click();
       await expect(page.getByRole("alert")).toContainText(
-        "MOEX не подключён в локальном просмотре. Показаны демонстрационные цены.",
+        "MOEX и ЦБ РФ не подключены в локальном просмотре. Показаны демонстрационные цены.",
       );
       expect(
         await page.evaluate(

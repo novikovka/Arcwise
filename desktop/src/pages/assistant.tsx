@@ -190,13 +190,15 @@ export function Assistant() {
                     <small className="muted">
                       ФАКТ И ЦЕЛЬ · ПОСЧИТАНО ПРИЛОЖЕНИЕМ
                     </small>
-                    {classes.map((k) => (
-                      <Definition
-                        key={k}
-                        label={classNames[k]}
-                        value={`${p.total.gt(0) ? num(p.classes[k].div(p.total).times(100)) : 0} → ${data.targets[k]} %`}
-                      />
-                    ))}
+                    {classes
+                      .filter((k) => p.classes[k].gt(0) || data.targets[k] > 0)
+                      .map((k) => (
+                        <Definition
+                          key={k}
+                          label={classNames[k]}
+                          value={`${p.total.gt(0) ? num(p.classes[k].div(p.total).times(100)) : 0} → ${data.targets[k]} %`}
+                        />
+                      ))}
                   </div>
                   <p className="small muted">
                     {app.preview
@@ -386,7 +388,7 @@ export function Assistant() {
           <Card>
             <h2>Контекст ответа</h2>
             <div className="tags">
-              <span className="badge">{p.positions.length} позиций</span>
+              <span className="badge">{p.positionCount} позиций</span>
               <span className="badge">Цели и отклонения</span>
               <span className="badge">Риск-профиль</span>
               {selectedSecid && <span className="badge">{selectedSecid}</span>}

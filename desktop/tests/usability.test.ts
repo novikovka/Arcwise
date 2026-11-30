@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { Decimal } from "decimal.js";
 import {
   resolveAssistantModel,
   assistantModel,
@@ -101,6 +102,18 @@ describe("Серверный выбор моделей", () => {
   });
 });
 describe("Риск операции, отдельно от целевых долей", () => {
+  it("концентрация учитывает новые активы, при неизвестных ценах точный вывод недоступен", () => {
+    expect(
+      assess({ otherValue: new Decimal(100000) }).factors.find(
+        (f) => f.key === "concentration",
+      )?.after,
+    ).toBe("0.5 %");
+    const incomplete = assess({ otherPartial: true }).factors.find(
+      (f) => f.key === "concentration",
+    );
+    expect(incomplete?.after).toBeUndefined();
+    expect(incomplete?.level).toBe("unknown");
+  });
   it("покупка облигации с небольшой долей всё равно предупреждает о рейтинге эмитента", () => {
     const result = assess();
     expect(result.factors.find((f) => f.key === "credit")?.level).toBe(

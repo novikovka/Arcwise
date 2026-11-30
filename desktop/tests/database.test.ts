@@ -58,6 +58,7 @@ describe("Реальные миграции / PostgreSQL (PGlite, без Supabas
       "202611290001_account_covers.sql",
       "202611290002_auth_guards.sql",
       "202611300001_usability.sql",
+      "202611300002_multi_asset.sql",
     ])
       await db.exec(
         readFileSync(

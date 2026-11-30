@@ -22,7 +22,9 @@ for (const theme of ["light", "dark"]) {
     await preview(page, theme);
     await page.getByRole("link", { name: "Счета", exact: true }).click();
     await page.getByLabel("Название", { exact: true }).fill("Отдельный счёт");
-    await page.getByLabel("Брокер", { exact: true }).fill("Ручной учёт");
+    await page
+      .getByLabel("Брокер / банк / НПФ", { exact: true })
+      .fill("Ручной учёт");
     await page
       .getByRole("button", { name: "Добавить счёт", exact: true })
       .click();

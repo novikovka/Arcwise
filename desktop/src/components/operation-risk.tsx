@@ -1,3 +1,4 @@
+import { extraPortfolio } from "../lib/asset-finance";
 import { Sparkles, ShieldAlert, HelpCircle } from "lucide-react";
 import { useApp } from "../store";
 import { assessOperationRisk } from "../lib/operation-risk";
@@ -8,7 +9,7 @@ export function OperationRiskPanel({
 }: {
   operation: Operation | null;
 }) {
-  const { data, quotes } = useApp();
+  const { data, quotes, referenceQuotes } = useApp();
   let assessment: ReturnType<typeof assessOperationRisk> | null = null;
   if (operation) {
     try {
@@ -18,6 +19,18 @@ export function OperationRiskPanel({
         instruments: data.instruments,
         quotes,
         profile: data.risk,
+        otherValue: extraPortfolio(
+          data.accounts,
+          data.asset_operations,
+          data.private_assets,
+          referenceQuotes,
+        ).total,
+        otherPartial: extraPortfolio(
+          data.accounts,
+          data.asset_operations,
+          data.private_assets,
+          referenceQuotes,
+        ).partial,
       });
     } catch {
       /* The form shows ledger validation beside the save action. */

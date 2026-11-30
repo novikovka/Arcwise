@@ -1,4 +1,9 @@
-export type AssetClass = "stocks" | "bonds" | "funds" | "cash";
+export type AssetClass =
+  "stocks" | "bonds" | "funds" | "cash" | "currency" | "metals" | "pds" | "dfa";
+export type SecurityAssetClass = "stocks" | "bonds" | "funds";
+export type AccountType =
+  "broker" | "iis" | "smart" | "currency" | "metal" | "pds";
+export type MetalCode = "XAU" | "XAG" | "XPT" | "XPD";
 export type OperationType =
   "BUY" | "SELL" | "DEPOSIT" | "WITHDRAWAL" | "DIVIDEND" | "COUPON";
 export interface Account {
@@ -6,7 +11,12 @@ export interface Account {
   user_id: string;
   name: string;
   broker_label: string;
-  account_type: "broker" | "iis";
+  account_type: AccountType;
+  currency?: string;
+  metal_code?: MetalCode | null;
+  valuation_price_rub?: string | null;
+  valuation_as_of?: string | null;
+  valuation_source?: string;
   is_demo: boolean;
   cover_id: AccountCoverId;
   created_at: string;
@@ -42,7 +52,7 @@ export interface Operation {
 export interface Instrument {
   secid: string;
   title: string;
-  asset_class: Exclude<AssetClass, "cash">;
+  asset_class: SecurityAssetClass;
   engine: string;
   market: string;
   board: string;
@@ -96,6 +106,7 @@ export interface DiaryEntry {
   id: string;
   user_id: string;
   operation_id: string | null;
+  asset_operation_id?: string | null;
   secid: string | null;
   body: string;
   tags: string[];
@@ -140,6 +151,8 @@ export interface AppData {
   profile: Profile;
   accounts: Account[];
   operations: Operation[];
+  asset_operations: AssetOperation[];
+  private_assets: PrivateAsset[];
   instruments: Instrument[];
   targets: Targets;
   settings: Settings;
@@ -148,4 +161,53 @@ export interface AppData {
   conversations: Conversation[];
   messages: Message[];
   notifications: Notification[];
+}
+export type AssetOperationType =
+  | "DEPOSIT"
+  | "WITHDRAWAL"
+  | "BUY"
+  | "SELL"
+  | "INCOME"
+  | "REDEMPTION"
+  | "INITIAL_BALANCE"
+  | "COFINANCING"
+  | "PENSION_TRANSFER"
+  | "INVESTMENT_RESULT";
+export interface AssetOperation {
+  id: string;
+  user_id: string;
+  account_id: string;
+  type: AssetOperationType;
+  private_asset_id: string | null;
+  occurred_at: string;
+  created_at: string;
+  client_request_id: string;
+  quantity: string | null;
+  price_rub: string | null;
+  amount_rub: string | null;
+  fee_rub: string;
+  note: string;
+  mood: DecisionMood | null;
+}
+export interface PrivateAsset {
+  id: string;
+  user_id: string;
+  account_id: string;
+  title: string;
+  identifier: string;
+  issuer_name: string;
+  maturity_date: string | null;
+  valuation_price_rub: string | null;
+  valuation_as_of: string | null;
+  valuation_source: string;
+  created_at: string;
+}
+export interface ReferenceQuote {
+  code: string;
+  priceRub: string;
+  asOf: string;
+  fetchedAt: string;
+  source: "CBR" | "synthetic_demo";
+  unit: "currency" | "gram";
+  stale: boolean;
 }

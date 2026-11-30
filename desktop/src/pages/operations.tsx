@@ -1,9 +1,21 @@
+import { combinedPortfolio } from "../lib/asset-finance";
+import {
+  isSecurityAccount,
+  assetOperationNames,
+  nativeUnit,
+} from "../lib/account-types";
+import {
+  AccountUnitFields,
+  accountUnitInput,
+} from "../components/account-units";
+import { NativeOperationForm } from "./assets";
+import type { MetalCode, AssetOperation } from "../types";
 import { useRef, useState, type FormEvent } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import Decimal from "decimal.js";
 import { MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import { useApp, message } from "../store";
-import { decimal, ledger, num, portfolio, rub, sorted } from "../lib/finance";
+import { decimal, ledger, num, rub, sorted } from "../lib/finance";
 import { uid } from "../lib/demo";
 import { DECISION_MOODS } from "../lib/moods";
 import { OperationRiskPanel } from "../components/operation-risk";
@@ -94,19 +106,24 @@ function AccountEditor({
   account: Account;
   onClose: () => void;
 }) {
-  const { saveAccount, deleteAccount, data, quotes } = useApp();
+  const { saveAccount, deleteAccount, data, quotes, referenceQuotes } =
+    useApp();
   const [name, setName] = useState(account.name);
   const [broker, setBroker] = useState(account.broker_label);
   const [type, setType] = useState(account.account_type);
+  const [currency, setCurrency] = useState(account.currency ?? "RUB");
+  const [metal, setMetal] = useState<MetalCode>(account.metal_code ?? "XAU");
   const [coverId, setCoverId] = useState<AccountCoverId>(
     normalizeCoverId(account.cover_id),
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [deleting, setDeleting] = useState(false);
-  const operations = data.operations.filter((o) => o.account_id === account.id);
+  const operations = [...data.operations, ...data.asset_operations].filter(
+    (o) => o.account_id === account.id,
+  );
   const notes = data.diary_entries.filter((n) =>
-    operations.some((o) => o.id === n.operation_id),
+    operations.some((o) => o.id === (n.operation_id ?? n.asset_operation_id)),
   );
   if (deleting)
     return (
@@ -133,6 +150,7 @@ function AccountEditor({
               name,
               broker_label: broker,
               account_type: type,
+              ...accountUnitInput(type, currency, metal),
               cover_id: coverId,
             });
             onClose();
@@ -152,7 +170,7 @@ function AccountEditor({
             onChange={(e) => setName(e.target.value)}
           />
         </Field>
-        <Field label="Брокер">
+        <Field label="Брокер / банк / НПФ">
           <input
             required
             maxLength={80}
@@ -160,15 +178,18 @@ function AccountEditor({
             onChange={(e) => setBroker(e.target.value)}
           />
         </Field>
-        <Field label="Тип счёта">
-          <select
-            value={type}
-            onChange={(e) => setType(e.target.value as Account["account_type"])}
-          >
-            <option value="broker">Брокерский</option>
-            <option value="iis">ИИС</option>
-          </select>
-        </Field>
+        <AccountUnitFields
+          type={type}
+          currency={currency}
+          metal={metal}
+          onType={setType}
+          onCurrency={setCurrency}
+          onMetal={setMetal}
+          disabled={
+            operations.length > 0 ||
+            data.private_assets.some((a) => a.account_id === account.id)
+          }
+        />
         <CoverPicker value={coverId} onChange={setCoverId} disabled={busy} />
         <AccountCover
           name={name}
@@ -176,10 +197,14 @@ function AccountEditor({
           broker={broker}
           coverId={coverId}
           value={rub(
-            portfolio(
+            combinedPortfolio(
               data.operations.filter((o) => o.account_id === account.id),
               data.instruments,
               quotes,
+              [account],
+              data.asset_operations,
+              data.private_assets,
+              referenceQuotes,
             ).total,
           )}
           preview
@@ -203,12 +228,14 @@ function AccountEditor({
   );
 }
 export function Accounts() {
-  const { data, quotes, saveAccount } = useApp();
+  const { data, quotes, referenceQuotes, saveAccount } = useApp();
   const p = usePortfolio();
   const [edit, setEdit] = useState<Account | null>(null);
   const [name, setName] = useState("");
   const [broker, setBroker] = useState("");
   const [type, setType] = useState<Account["account_type"]>("broker");
+  const [currency, setCurrency] = useState("USD");
+  const [metal, setMetal] = useState<MetalCode>("XAU");
   const [coverId, setCoverId] = useState<AccountCoverId>(DEFAULT_COVER_ID);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -216,7 +243,7 @@ export function Accounts() {
     <>
       <Title
         title="Счета"
-        eyebrow="Все брокерские счета собираются в один портфель"
+        eyebrow="Все активы собраны в один портфель · общая оценка в рублях"
       >
         <div className="align-right">
           <small className="muted">
@@ -236,10 +263,14 @@ export function Accounts() {
             </Card>
           )}
           {data.accounts.map((a) => {
-            const v = portfolio(
+            const v = combinedPortfolio(
               data.operations.filter((o) => o.account_id === a.id),
               data.instruments,
               quotes,
+              [a],
+              data.asset_operations,
+              data.private_assets,
+              referenceQuotes,
             );
             return (
               <Card key={a.id} className="account-card">
@@ -257,18 +288,26 @@ export function Accounts() {
                   </small>
                 )}
                 <div className="stacked-bar">
-                  {classes.map((k) => (
-                    <span
-                      key={k}
-                      style={{
-                        width: `${v.total.gt(0) ? v.classes[k].div(v.total).times(100).toNumber() : 0}%`,
-                        background: classColors[k],
-                      }}
-                    />
-                  ))}
+                  {classes
+                    .filter((k) => p.classes[k].gt(0) || data.targets[k] > 0)
+                    .map((k) => (
+                      <span
+                        key={k}
+                        style={{
+                          width: `${v.total.gt(0) ? v.classes[k].div(v.total).times(100).toNumber() : 0}%`,
+                          background: classColors[k],
+                        }}
+                      />
+                    ))}
                 </div>
                 <p className="small">
-                  {v.positions.length} позиций · деньги {rub(v.cash)}
+                  {v.positionCount} позиций · деньги RUB {rub(v.cash)}
+                  {v.extraPositions.map((p) => (
+                    <small key={p.id}>
+                      {" "}
+                      · {num(p.quantity, 8)} {p.unit}
+                    </small>
+                  ))}
                 </p>
                 <p className="muted small">
                   {a.broker_label} · открыт{" "}
@@ -277,6 +316,7 @@ export function Accounts() {
                 </p>
                 <div className="actions">
                   <Btn onClick={() => setEdit(a)}>Изменить</Btn>
+                  <Go to={"/operations/new?account=" + a.id}>Операция</Go>
                   <Go primary to={"/portfolio?account=" + a.id}>
                     Позиции счёта
                   </Go>
@@ -300,6 +340,7 @@ export function Accounts() {
                   name: name.trim(),
                   broker_label: broker.trim(),
                   account_type: type,
+                  ...accountUnitInput(type, currency, metal),
                   cover_id: coverId,
                 });
                 setName("");
@@ -320,7 +361,7 @@ export function Accounts() {
                 onChange={(e) => setName(e.target.value)}
               />
             </Field>
-            <Field label="Брокер">
+            <Field label="Брокер / банк / НПФ">
               <input
                 required
                 maxLength={80}
@@ -329,22 +370,14 @@ export function Accounts() {
                 onChange={(e) => setBroker(e.target.value)}
               />
             </Field>
-            <div className="actions">
-              <Btn
-                type="button"
-                primary={type === "broker"}
-                onClick={() => setType("broker")}
-              >
-                Брокерский
-              </Btn>
-              <Btn
-                type="button"
-                primary={type === "iis"}
-                onClick={() => setType("iis")}
-              >
-                ИИС
-              </Btn>
-            </div>
+            <AccountUnitFields
+              type={type}
+              currency={currency}
+              metal={metal}
+              onType={setType}
+              onCurrency={setCurrency}
+              onMetal={setMetal}
+            />
             <CoverPicker
               value={coverId}
               onChange={setCoverId}
@@ -373,6 +406,48 @@ export function Accounts() {
   );
 }
 export function OperationForm() {
+  const { data } = useApp();
+  const { id } = useParams();
+  const [params] = useSearchParams();
+  const existing = data.asset_operations.find((o) => o.id === id);
+  const [selected, setSelected] = useState(
+    existing?.account_id ??
+      data.operations.find((o) => o.id === id)?.account_id ??
+      params.get("account") ??
+      data.accounts[0]?.id ??
+      "",
+  );
+  const account = data.accounts.find((a) => a.id === selected);
+  if (id && !existing && !data.operations.some((o) => o.id === id))
+    return (
+      <Card>
+        <Empty title="Операция не найдена">
+          <Go to="/operations">Открыть журнал</Go>
+        </Empty>
+      </Card>
+    );
+  return account && !isSecurityAccount(account) ? (
+    <NativeOperationForm
+      key={selected}
+      account={account}
+      existing={existing}
+      onAccountChange={setSelected}
+    />
+  ) : (
+    <SecurityOperationForm
+      key={selected}
+      selectedAccount={selected}
+      onAccountChange={setSelected}
+    />
+  );
+}
+function SecurityOperationForm({
+  selectedAccount,
+  onAccountChange,
+}: {
+  selectedAccount: string;
+  onAccountChange: (id: string) => void;
+}) {
   const app = useApp();
   const { data } = app;
   const { id } = useParams();
@@ -382,9 +457,7 @@ export function OperationForm() {
   const [type, setType] = useState<OperationType>(
     existing?.type ?? ((params.get("type") as OperationType) || "BUY"),
   );
-  const [account, setAccount] = useState(
-    existing?.account_id ?? params.get("account") ?? data.accounts[0]?.id ?? "",
-  );
+  const [account] = useState(selectedAccount);
   const [secid, setSecid] = useState(
     existing?.secid ?? params.get("secid") ?? "SBER",
   );
@@ -522,7 +595,7 @@ export function OperationForm() {
                   required
                   value={account}
                   disabled={!!id}
-                  onChange={(e) => setAccount(e.target.value)}
+                  onChange={(e) => onAccountChange(e.target.value)}
                 >
                   <option value="" disabled>
                     Выберите счёт
@@ -735,27 +808,48 @@ export function Operations() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("Все");
   const [menu, setMenu] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState<Operation | null>(null);
-  const operations = data.operations.filter(
-    (o) => !account || o.account_id === account,
+  const [deleting, setDeleting] = useState<Operation | AssetOperation | null>(
+    null,
   );
+  const operations = [
+    ...data.operations,
+    ...data.asset_operations.map((o) => ({ ...o, secid: null })),
+  ].filter((o) => !account || o.account_id === account);
+  const names = { ...operationNames, ...assetOperationNames };
+  const native = (op: Operation | AssetOperation) => "private_asset_id" in op;
+  const assetName = (op: Operation | AssetOperation) =>
+    "private_asset_id" in op
+      ? (data.private_assets.find((a) => a.id === op.private_asset_id)?.title ??
+        "")
+      : (data.instruments.find((i) => i.secid === op.secid)?.title ??
+        op.secid ??
+        "");
+
   const filtered = sorted(operations)
     .reverse()
     .filter(
       (o) =>
-        `${o.secid ?? ""} ${o.note} ${operationNames[o.type]}`
+        `${o.secid ?? ""} ${assetName(o)} ${o.note} ${names[o.type]}`
           .toLowerCase()
           .includes(search.toLowerCase()) &&
         (filter === "Все" ||
           (filter === "Сделки" && ["BUY", "SELL"].includes(o.type)) ||
           (filter === "Деньги" && ["DEPOSIT", "WITHDRAWAL"].includes(o.type)) ||
-          (filter === "Выплаты" && ["COUPON", "DIVIDEND"].includes(o.type))),
+          (filter === "Выплаты" &&
+            [
+              "COUPON",
+              "DIVIDEND",
+              "INCOME",
+              "REDEMPTION",
+              "INVESTMENT_RESULT",
+              "COFINANCING",
+            ].includes(o.type))),
     );
   const deposited = operations
     .filter((o) => o.type === "DEPOSIT")
     .reduce((s, o) => s.plus(o.amount_rub ?? 0), new Decimal(0));
   const payout = operations
-    .filter((o) => ["COUPON", "DIVIDEND"].includes(o.type))
+    .filter((o) => ["COUPON", "DIVIDEND", "INCOME"].includes(o.type))
     .reduce(
       (s, o) => s.plus(o.amount_rub ?? 0).minus(o.fee_rub),
       new Decimal(0),
@@ -775,12 +869,21 @@ export function Operations() {
             <h2>Деньги по месяцам</h2>
             <small className="muted">● пополнения · покупки · выплаты</small>
           </div>
-          <FlowChart operations={operations} />
+          <FlowChart
+            operations={operations.filter((o) => !native(o)) as Operation[]}
+          />
+          <small className="muted">
+            График — брокерские счета и ИИС. Журнал ниже включает все типы
+            активов.
+          </small>
         </Card>
         <div className="stack">
-          <Stat label="Внесено за всё время" value={rub(deposited)} />
           <Stat
-            label="Купоны и дивиденды"
+            label="Пополнения, записанные в рублях"
+            value={rub(deposited)}
+          />
+          <Stat
+            label="Фактические рублёвые выплаты"
             value={rub(payout)}
             positive={payout.gt(0)}
           />
@@ -824,11 +927,13 @@ export function Operations() {
                     ? decimal(op.fee_rub)
                     : decimal(op.fee_rub).neg(),
                 )
-            : decimal(op.amount_rub!).minus(
-                op.type === "WITHDRAWAL"
-                  ? decimal(op.fee_rub).neg()
-                  : decimal(op.fee_rub),
-              );
+            : op.amount_rub === null
+              ? null
+              : decimal(op.amount_rub).minus(
+                  op.type === "WITHDRAWAL"
+                    ? decimal(op.fee_rub).neg()
+                    : decimal(op.fee_rub),
+                );
           return (
             <div key={op.id}>
               {month !== prev && <h3 className="month-label">{month}</h3>}
@@ -847,12 +952,8 @@ export function Operations() {
                   onClick={() => navigate(`/operations/${op.id}/edit`)}
                 >
                   <b>
-                    {operationNames[op.type]}
-                    {op.secid
-                      ? " · " +
-                        (data.instruments.find((i) => i.secid === op.secid)
-                          ?.title ?? op.secid)
-                      : ""}
+                    {names[op.type]}
+                    {assetName(op) ? " · " + assetName(op) : ""}
                   </b>
                   <small>
                     {new Date(op.occurred_at).toLocaleDateString("ru-RU", {
@@ -860,7 +961,18 @@ export function Operations() {
                       month: "short",
                     })}{" "}
                     · {data.accounts.find((a) => a.id === op.account_id)?.name}
-                    {op.quantity ? " · " + num(op.quantity, 0) + " шт." : ""}
+                    {op.quantity
+                      ? " · " +
+                        num(op.quantity, 8) +
+                        " " +
+                        (native(op)
+                          ? nativeUnit(
+                              data.accounts.find(
+                                (a) => a.id === op.account_id,
+                              )!,
+                            )
+                          : "шт.")
+                      : ""}
                   </small>
                 </button>
                 <em className="muted small operation-note">{op.note}</em>
@@ -869,8 +981,22 @@ export function Operations() {
                     ["SELL", "DEPOSIT"].includes(op.type) ? "positive" : ""
                   }
                 >
-                  {["BUY", "WITHDRAWAL"].includes(op.type) ? "−" : "+"}
-                  {rub(value)}
+                  {value === null
+                    ? ["SELL", "WITHDRAWAL"].includes(op.type)
+                      ? "−"
+                      : "+"
+                    : value.lt(0)
+                      ? ""
+                      : ["BUY", "WITHDRAWAL"].includes(op.type)
+                        ? "−"
+                        : "+"}
+                  {value === null && op.quantity
+                    ? num(op.quantity, 8) +
+                      " " +
+                      nativeUnit(
+                        data.accounts.find((a) => a.id === op.account_id)!,
+                      )
+                    : rub(value)}
                 </b>
                 <div className="row-menu">
                   <button

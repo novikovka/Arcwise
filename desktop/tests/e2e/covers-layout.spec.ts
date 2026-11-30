@@ -24,7 +24,9 @@ for (const theme of ["light", "dark"])
       await form
         .getByLabel("Название", { exact: true })
         .fill("Счёт с личной обложкой");
-      await form.getByLabel("Брокер", { exact: true }).fill("Мой брокер");
+      await form
+        .getByLabel("Брокер / банк / НПФ", { exact: true })
+        .fill("Мой брокер");
       const variants = [
         ["teal-blue", "Бирюзово-синяя"],
         ["violet", "Фиолетовая"],

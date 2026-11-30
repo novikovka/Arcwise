@@ -1,3 +1,6 @@
+import { fetchReferenceQuotes } from "../../../src/lib/reference-quotes.ts";
+import { CURRENCIES, METALS } from "../../../src/lib/account-types.ts";
+import type { ReferenceQuote } from "../../../src/types.ts";
 import {
   admin,
   authenticate,
@@ -43,13 +46,25 @@ Deno.serve((req) =>
     const body = await readBody(req);
     if (
       !Array.isArray(body.secids) ||
-      body.secids.length < 1 ||
       body.secids.length > 30 ||
       !body.secids.every(
         (s) => typeof s === "string" && /^[A-Z0-9]{1,20}$/.test(s),
       )
     )
       throw new HttpError(400, "Передайте от 1 до 30 разрешённых secids");
+    const currencies = body.currencies ?? [],
+      metals = body.metals ?? [];
+    if (
+      !Array.isArray(currencies) ||
+      currencies.length > CURRENCIES.length ||
+      !currencies.every(
+        (c) => typeof c === "string" && CURRENCIES.includes(c),
+      ) ||
+      !Array.isArray(metals) ||
+      metals.length > 4 ||
+      !metals.every((c) => typeof c === "string" && Object.hasOwn(METALS, c))
+    )
+      throw new HttpError(400, "Недопустимые валюты или металлы");
     const secids = [...new Set(body.secids as string[])];
     if (
       body.history !== undefined &&
@@ -116,6 +131,55 @@ Deno.serve((req) =>
         }
       }),
     );
+    const codes = [...new Set([...currencies, ...metals])].filter(
+      (c) => c !== "RUB",
+    );
+    const referenceQuotes: ReferenceQuote[] = [];
+    if (codes.length) {
+      const { data: oldRows, error: oldError } = await db
+        .from("reference_cache")
+        .select("*")
+        .in("code", codes);
+      if (oldError) throw oldError;
+      const fresh = codes.filter(
+        (code) =>
+          !oldRows?.some(
+            (r) =>
+              r.code === code &&
+              Date.now() - Date.parse(r.fetched_at) < 3600000,
+          ),
+      );
+      const result = await fetchReferenceQuotes(
+        fresh.filter((c) => currencies.includes(c)),
+        fresh.filter((c) => metals.includes(c)),
+      );
+      errors.push(...result.errors);
+      if (result.quotes.length) {
+        const saved = await server.from("reference_cache").upsert(
+          result.quotes.map((quote) => ({
+            code: quote.code,
+            quote,
+            fetched_at: quote.fetchedAt,
+          })),
+        );
+        if (saved.error) throw saved.error;
+      }
+      for (const code of codes) {
+        const q =
+          result.quotes.find((q) => q.code === code) ??
+          (oldRows?.find((r) => r.code === code)?.quote as
+            ReferenceQuote | undefined);
+        if (q)
+          referenceQuotes.push({
+            ...q,
+            stale:
+              q.stale ||
+              (fresh.includes(code) &&
+                !result.quotes.some((q) => q.code === code)) ||
+              Date.now() - Date.parse(q.asOf) > 7 * 86400000,
+          });
+      }
+    }
     let candles: { time: string; close: number }[] = [];
     if (body.history) {
       try {
@@ -151,6 +215,6 @@ Deno.serve((req) =>
         errors.push("История MOEX недоступна");
       }
     }
-    return json({ quotes, candles, errors }, 200, headers);
+    return json({ quotes, referenceQuotes, candles, errors }, 200, headers);
   }),
 );

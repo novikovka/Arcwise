@@ -75,6 +75,8 @@ export function assessOperationRisk({
   quotes,
   profile,
   now = Date.now(),
+  otherValue = new Decimal(0),
+  otherPartial = false,
 }: {
   operation: Operation;
   operations: Operation[];
@@ -82,6 +84,8 @@ export function assessOperationRisk({
   quotes: Record<string, Quote>;
   profile: Risk;
   now?: number;
+  otherValue?: Decimal;
+  otherPartial?: boolean;
 }) {
   const factors: RiskFactor[] = [];
   const label = riskResult(profile.answers).label;
@@ -121,7 +125,7 @@ export function assessOperationRisk({
         item.risk_facts?.issuer_id === issuer
       : item?.secid === operation.secid;
   const share = (p: ReturnType<typeof portfolio>) =>
-    p.partial || !p.total.gt(0)
+    p.partial || otherPartial || !p.total.plus(otherValue).gt(0)
       ? null
       : p.positions
           .reduce(
@@ -129,7 +133,7 @@ export function assessOperationRisk({
               matches(pos.instrument) && pos.value ? sum.plus(pos.value) : sum,
             new Decimal(0),
           )
-          .div(p.total)
+          .div(p.total.plus(otherValue))
           .times(100);
   const previousShare = share(before),
     nextShare = share(after);

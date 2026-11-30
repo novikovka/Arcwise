@@ -1,6 +1,7 @@
 import seed from "../../data/demo-account.json";
 import type { AppData, Instrument, Operation, Quote } from "../types";
 import { DEFAULT_COVER_ID } from "./account-covers";
+import { completeTargets } from "./asset-classes";
 export const uid = () => crypto.randomUUID();
 export const instruments: Instrument[] = seed.instruments.map((i) => ({
   secid: i.secid,
@@ -37,7 +38,9 @@ export function emptyData(id = "preview"): AppData {
     accounts: [],
     operations: [],
     instruments,
-    targets: seed.targets,
+    targets: completeTargets(seed.targets),
+    asset_operations: [],
+    private_assets: [],
     settings: defaults,
     risk: {
       answers: [2, 1, 1, 1],

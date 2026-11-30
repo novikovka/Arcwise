@@ -53,6 +53,7 @@ it("добавочные миграции повторяемы и сохраня
       "202611300001_usability.sql",
     ])
       await db.exec(migration(f));
+  await db.exec(migration("202611300002_multi_asset.sql"));
   expect(
     (
       await db.query(

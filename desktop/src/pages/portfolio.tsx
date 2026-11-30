@@ -1,3 +1,5 @@
+import { combinedPortfolio } from "../lib/asset-finance";
+import { ExtraPositions, PrivateAssets } from "./assets";
 import { useEffect, useState } from "react";
 import {
   Link,
@@ -7,7 +9,7 @@ import {
 } from "react-router-dom";
 import { RefreshCw, Sparkles } from "lucide-react";
 import { useApp, message } from "../store";
-import { portfolio, rub, num } from "../lib/finance";
+import { rub, num } from "../lib/finance";
 import {
   Btn,
   Card,
@@ -28,13 +30,17 @@ import { SecurityChart, Structure, ValueChart } from "../components/charts";
 import { supabase } from "../lib/supabase";
 
 export function usePortfolio(account?: string) {
-  const { data, quotes } = useApp();
-  return portfolio(
+  const { data, quotes, referenceQuotes } = useApp();
+  return combinedPortfolio(
     account
       ? data.operations.filter((o) => o.account_id === account)
       : data.operations,
     data.instruments,
     quotes,
+    account ? data.accounts.filter((a) => a.id === account) : data.accounts,
+    data.asset_operations,
+    data.private_assets,
+    referenceQuotes,
   );
 }
 function Attention() {
@@ -84,7 +90,7 @@ export function Overview() {
     <>
       <Title
         title="Обзор портфеля"
-        eyebrow={`${new Date().toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" })} · ${data.accounts.length} счёт · ${p.positions.length} бумаг`}
+        eyebrow={`${new Date().toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" })} · ${data.accounts.length} счёт · ${p.positionCount} позиций`}
       >
         <div className="quote-refresh">
           <span className="quote-refresh-label" role="status">
@@ -138,13 +144,13 @@ export function Overview() {
         />
         <Stat
           label="Нереализованный результат"
-          value={p.partial ? "—" : rub(p.unrealized)}
+          value={p.unrealizedPartial ? "—" : rub(p.unrealized)}
           positive={p.unrealized.gte(0)}
           negative={p.unrealized.lt(0)}
         />
         <Stat
           label="Открытые позиции"
-          value={`${p.positions.length} бумаг`}
+          value={`${p.positionCount} позиций`}
         ></Stat>
         <Stat label="Свободные деньги" value={rub(p.cash)} />
       </div>
@@ -252,7 +258,7 @@ export function Portfolio() {
     <>
       <Title
         title="Портфель"
-        eyebrow={`${p.positions.length} бумаг · ${data.accounts.length} счёт`}
+        eyebrow={`${p.positionCount} позиций · ${data.accounts.length} счёт`}
       >
         <AccountFilter
           value={account}
@@ -260,28 +266,70 @@ export function Portfolio() {
         />
       </Title>
       <div className="grid four asset-stats">
-        {classes.map((k) => (
-          <button
-            key={k}
-            className={`card stat asset-stat ${asset === k ? "selected" : ""}`}
-            onClick={() => setAsset(asset === k ? "all" : k)}
-          >
-            <span className="muted small">
-              {classNames[k]} ·{" "}
-              {p.total.gt(0) ? num(p.classes[k].div(p.total).times(100)) : 0} %
-            </span>
-            <strong>{rub(p.classes[k])}</strong>
-            <Progress
-              value={
-                p.total.gt(0)
-                  ? p.classes[k].div(p.total).times(100).toNumber()
-                  : 0
-              }
-              color={classColors[k]}
-            />
-          </button>
-        ))}
+        {classes
+          .filter((k) => p.classes[k].gt(0) || data.targets[k] > 0)
+          .map((k) => (
+            <button
+              key={k}
+              className={`card stat asset-stat ${asset === k ? "selected" : ""}`}
+              onClick={() => setAsset(asset === k ? "all" : k)}
+            >
+              <span className="muted small">
+                {classNames[k]} ·{" "}
+                {p.total.gt(0) ? num(p.classes[k].div(p.total).times(100)) : 0}{" "}
+                %
+              </span>
+              <strong>{rub(p.classes[k])}</strong>
+              <Progress
+                value={
+                  p.total.gt(0)
+                    ? p.classes[k].div(p.total).times(100).toNumber()
+                    : 0
+                }
+                color={classColors[k]}
+              />
+            </button>
+          ))}
       </div>
+      {p.partial && (
+        <p className="warning">
+          Общая оценка неполная: часть активов без текущей цены. Доли рассчитаны
+          по оценённой части.
+        </p>
+      )}
+      {data.accounts
+        .filter(
+          (a) => a.account_type === "smart" && (!account || a.id === account),
+        )
+        .map((a) => (
+          <PrivateAssets account={a} key={a.id} />
+        ))}
+      <ExtraPositions
+        positions={p.extraPositions.filter(
+          (p) =>
+            (asset === "all" || p.assetClass === asset) &&
+            `${p.title} ${p.account.name}`
+              .toLowerCase()
+              .includes(search.toLowerCase()),
+        )}
+      />
+      {[...p.extra.pdsDetails.entries()]
+        .filter(([id]) => !account || id === account)
+        .map(([id, d]) => (
+          <Card key={id} className="native-section">
+            <h2>ПДС · {data.accounts.find((a) => a.id === id)?.name}</h2>
+            {Object.entries({
+              "Личные взносы": d.personal,
+              "Начальный остаток": d.initial,
+              Софинансирование: d.state,
+              "Перевод накоплений": d.pension,
+              "Инвестиционный результат": d.investment,
+              Выплачено: d.withdrawals,
+            }).map(([k, v]) => (
+              <Definition key={k} label={k} value={rub(v)} />
+            ))}
+          </Card>
+        ))}
       <Card className="portfolio-table">
         <div className="section-heading">
           <h2>Позиции</h2>

@@ -1,3 +1,4 @@
+import { ACCOUNT_TYPES } from "../lib/account-types";
 import { useId } from "react";
 import { Check } from "lucide-react";
 import { ACCOUNT_COVERS, accountCover } from "../lib/account-covers";
@@ -36,9 +37,7 @@ export function AccountCover({
     >
       <div className="section-heading">
         <h2>{name.trim() || "Новый счёт"}</h2>
-        <span className="badge">
-          {accountType === "iis" ? "ИИС" : "Брокерский"}
-        </span>
+        <span className="badge">{ACCOUNT_TYPES[accountType].short}</span>
       </div>
       <small>{preview ? "Предварительный вид" : "Стоимость"}</small>
       <strong>{value}</strong>
