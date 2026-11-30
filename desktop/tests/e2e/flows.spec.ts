@@ -22,7 +22,9 @@ for (const theme of ["light", "dark"]) {
     await preview(page, theme);
     await page.getByRole("link", { name: "Счета", exact: true }).click();
     await page.getByLabel("Название", { exact: true }).fill("Отдельный счёт");
-    await page.getByLabel("Брокер", { exact: true }).fill("Ручной учёт");
+    await page
+      .getByLabel("Брокер / банк / НПФ", { exact: true })
+      .fill("Ручной учёт");
     await page
       .getByRole("button", { name: "Добавить счёт", exact: true })
       .click();
@@ -188,7 +190,9 @@ for (const theme of ["light", "dark"]) {
       "DeepSeek не вызывался",
     );
     await page.getByRole("button", { name: "Записать в дневник" }).click();
-    await expect(page.getByRole("status")).toContainText("Запись сохранена");
+    await expect(
+      page.getByRole("status").filter({ hasText: "Запись сохранена" }),
+    ).toContainText("Запись сохранена");
     await page.reload();
     await expect(page.locator(".chat-message.assistant")).toHaveCount(1);
     await page.goto("/goals");
@@ -259,6 +263,9 @@ for (const theme of ["light", "dark"]) {
       .getByRole("button", { name: "Отметить всё прочитанным" })
       .click();
     await expect(page.locator(".page-header")).toContainText("0 новых");
+    await page
+      .getByRole("button", { name: "Настройки уведомлений", exact: true })
+      .click();
     await page.getByRole("button", { name: "О подключении" }).click();
     await expect(page.getByRole("dialog")).toContainText("не входят");
     await page.getByRole("button", { name: "Понятно" }).click();

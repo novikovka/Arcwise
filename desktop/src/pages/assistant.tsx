@@ -9,8 +9,10 @@ import { Send, Sparkles } from "lucide-react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useApp, message } from "../store";
-import { num, riskResult, rub } from "../lib/finance";
+import { num, riskResult } from "../lib/finance";
 import { uid } from "../lib/demo";
+import { ASSISTANT_MODELS, assistantModel } from "../lib/assistant-models";
+import type { AssistantModelId } from "../types";
 import {
   Btn,
   Card,
@@ -64,10 +66,13 @@ export function Assistant() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [pending, setPending] = useState("");
+  const [modelSaving, setModelSaving] = useState(false);
+  const selectedModel = assistantModel(data.settings.assistant_model);
   const request = useRef<{
     id: string;
     text: string;
     conversation: string;
+    model: AssistantModelId;
   } | null>(null);
   const controller = useRef<AbortController | null>(null);
   const end = useRef<HTMLDivElement>(null);
@@ -87,7 +92,7 @@ export function Assistant() {
     if (stream.current) stream.current.scrollTop = stream.current.scrollHeight;
   }, [messages.length, busy]);
   async function send(local = false) {
-    if (busy) return;
+    if (busy || modelSaving) return;
     const value = text.trim() || pending;
     if (!value) return;
     setBusy(true);
@@ -101,9 +106,15 @@ export function Assistant() {
       if (
         !request.current ||
         request.current.text !== value ||
-        request.current.conversation !== cid
+        request.current.conversation !== cid ||
+        request.current.model !== selectedModel.id
       )
-        request.current = { id: uid(), text: value, conversation: cid };
+        request.current = {
+          id: uid(),
+          text: value,
+          conversation: cid,
+          model: selectedModel.id,
+        };
       if (cid !== id)
         navigate(
           `/assistant/${cid}${params.toString() ? "?" + params.toString() : ""}`,
@@ -117,6 +128,7 @@ export function Assistant() {
         includeDiary,
         local,
         controller.current.signal,
+        selectedModel.id,
       );
       request.current = null;
       setText("");
@@ -178,13 +190,15 @@ export function Assistant() {
                     <small className="muted">
                       ФАКТ И ЦЕЛЬ · ПОСЧИТАНО ПРИЛОЖЕНИЕМ
                     </small>
-                    {classes.map((k) => (
-                      <Definition
-                        key={k}
-                        label={classNames[k]}
-                        value={`${p.total.gt(0) ? num(p.classes[k].div(p.total).times(100)) : 0} → ${data.targets[k]} %`}
-                      />
-                    ))}
+                    {classes
+                      .filter((k) => p.classes[k].gt(0) || data.targets[k] > 0)
+                      .map((k) => (
+                        <Definition
+                          key={k}
+                          label={classNames[k]}
+                          value={`${p.total.gt(0) ? num(p.classes[k].div(p.total).times(100)) : 0} → ${data.targets[k]} %`}
+                        />
+                      ))}
                   </div>
                   <p className="small muted">
                     {app.preview
@@ -207,6 +221,13 @@ export function Assistant() {
                 <div className="message-bubble">
                   {m.status === "local_demo" && (
                     <span className="badge warning">Локальный демоответ</span>
+                  )}
+                  {m.role === "assistant" && m.status !== "local_demo" && (
+                    <span className="badge message-model">
+                      {m.model_id
+                        ? assistantModel(m.model_id).name
+                        : "Модель не записана"}
+                    </span>
                   )}
                   <SafeText text={m.content} />
                   {m.role === "assistant" && (
@@ -283,11 +304,14 @@ export function Assistant() {
                 className="send primary"
                 type="submit"
                 aria-label="Отправить сообщение"
-                disabled={busy || !text.trim()}
+                disabled={busy || modelSaving || !text.trim()}
               >
                 <Send size={18} />
               </button>
             </form>
+            <div className="selected-model-caption">
+              Ответит: {selectedModel.name}
+            </div>
             <div className="section-heading">
               <small className="muted">
                 {text.length}/2000 · не является инвестиционной рекомендацией
@@ -302,7 +326,7 @@ export function Assistant() {
               ) : (
                 <button
                   className="text-btn"
-                  disabled={!text.trim() && !pending}
+                  disabled={modelSaving || (!text.trim() && !pending)}
                   onClick={() => void send(true)}
                 >
                   Локальный демоответ
@@ -312,30 +336,71 @@ export function Assistant() {
           </div>
         </Card>
         <aside className="stack chat-context">
+          <Card className="model-picker-card">
+            <h2>Модель ассистента</h2>
+            <p className="small muted">
+              Выберите модель для следующего ответа.
+            </p>
+            <fieldset className="model-options" disabled={busy || modelSaving}>
+              <legend className="sr-only">Выбор модели ассистента</legend>
+              {ASSISTANT_MODELS.map((model) => (
+                <label
+                  key={model.id}
+                  className={`model-option ${selectedModel.id === model.id ? "selected" : ""}`}
+                >
+                  <input
+                    type="radio"
+                    name="assistant-model"
+                    value={model.id}
+                    checked={selectedModel.id === model.id}
+                    onChange={async () => {
+                      setModelSaving(true);
+                      setError("");
+                      try {
+                        await app.saveSection("settings", {
+                          ...data.settings,
+                          assistant_model: model.id,
+                        });
+                        request.current = null;
+                      } catch (e) {
+                        setError(message(e));
+                      } finally {
+                        setModelSaving(false);
+                      }
+                    }}
+                  />
+                  <span className="model-option-heading">
+                    <b>{model.name}</b>
+                    <span className="badge model-purpose">{model.tag}</span>
+                    <span className="model-radio" aria-hidden="true" />
+                  </span>
+                  <span className="model-description">{model.description}</span>
+                  <small className="model-cost">{model.cost}</small>
+                </label>
+              ))}
+            </fieldset>
+            <small className="muted model-picker-caption" role="status">
+              {modelSaving
+                ? "Сохраняем выбор…"
+                : "Смена модели сохранит диалог."}
+            </small>
+          </Card>
           <Card>
-            <h2>Что видит ассистент</h2>
+            <h2>Контекст ответа</h2>
             <div className="tags">
-              <span className="badge">Стоимость {rub(p.total)}</span>
-              <span className="badge">{p.positions.length} позиций</span>
+              <span className="badge">{p.positionCount} позиций</span>
               <span className="badge">Цели и отклонения</span>
               <span className="badge">Риск-профиль</span>
               {selectedSecid && <span className="badge">{selectedSecid}</span>}
             </div>
-            <p className="muted small">
-              Названия счетов маскируются. Email и имя не отправляются. Дневник
-              — только с явным разрешением.
-            </p>
+            <p className="muted small">Дневник — только с вашего разрешения.</p>
           </Card>
           <Card>
-            <h2>Ваш профиль</h2>
-            <p>
-              {risk.label}
-              <br />
-              Горизонт {data.risk.horizon}
-              <br />
-              Допустимая просадка {data.risk.drawdown}
-            </p>
-            <Go to="/risk-profile">Изменить</Go>
+            <h2>Ваш риск-профиль</h2>
+            <p className="small">{risk.label}</p>
+            <Link className="text-link" to="/risk-profile">
+              Открыть профиль
+            </Link>
           </Card>
           <Card>
             <h2>Недавние диалоги</h2>

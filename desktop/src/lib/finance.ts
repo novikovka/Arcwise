@@ -1,4 +1,5 @@
 import { Decimal } from "decimal.js";
+import { completeTargets } from "./asset-classes.ts";
 import type {
   AssetClass,
   Instrument,
@@ -6,7 +7,12 @@ import type {
   Quote,
   Targets,
 } from "../types.ts";
-Decimal.set({ precision: 36, rounding: Decimal.ROUND_HALF_UP });
+Decimal.set({
+  precision: 36,
+  rounding: Decimal.ROUND_HALF_UP,
+  toExpNeg: -100,
+  toExpPos: 100,
+});
 export function decimal(value: string | number | null | undefined): Decimal {
   if (value === null || value === undefined || String(value).trim() === "")
     throw new Error("Введите число");
@@ -24,7 +30,11 @@ function compareTime(a: string, b: string) {
     (value.match(/\.(\d+)/)?.[1] ?? "").padEnd(6, "0").slice(3, 6);
   return fractional(a).localeCompare(fractional(b));
 }
-export const sorted = (ops: Operation[]) =>
+export const sorted = <
+  T extends { occurred_at: string; created_at: string; id: string },
+>(
+  ops: T[],
+) =>
   [...ops].sort(
     (a, b) =>
       compareTime(a.occurred_at, b.occurred_at) ||
@@ -128,6 +138,10 @@ export function portfolio(
     bonds: new Decimal(0),
     funds: new Decimal(0),
     cash: state.cash,
+    currency: new Decimal(0),
+    metals: new Decimal(0),
+    pds: new Decimal(0),
+    dfa: new Decimal(0),
   };
   const positions = [...state.holdings]
     .filter(([, p]) => p.quantity.gt(0))
@@ -181,10 +195,17 @@ export function portfolio(
   };
 }
 export function rebalance(
-  values: Record<AssetClass, Decimal>,
-  targets: Targets,
+  inputValues: Partial<Record<AssetClass, Decimal>>,
+  inputTargets: Partial<Targets>,
   noSales: boolean,
 ) {
+  const values = Object.fromEntries(
+    Object.keys(completeTargets({})).map((k) => [
+      k,
+      inputValues[k as AssetClass] ?? new Decimal(0),
+    ]),
+  ) as Record<AssetClass, Decimal>;
+  const targets = completeTargets(inputTargets);
   const total = Object.values(values).reduce(
     (s, v) => s.plus(v),
     new Decimal(0),
@@ -215,12 +236,13 @@ export function rebalance(
 }
 export function riskResult(answers: number[]) {
   const score = answers.reduce((s, a) => s + a, 0);
-  const targets: Targets =
+  const targets: Targets = completeTargets(
     score <= 2
       ? { bonds: 70, funds: 15, stocks: 10, cash: 5 }
       : score <= 5
         ? { bonds: 60, funds: 20, stocks: 15, cash: 5 }
-        : { bonds: 25, funds: 20, stocks: 50, cash: 5 };
+        : { bonds: 25, funds: 20, stocks: 50, cash: 5 },
+  );
   return {
     score,
     targets,

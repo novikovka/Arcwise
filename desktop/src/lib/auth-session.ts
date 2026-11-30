@@ -61,7 +61,7 @@ export function dataAccessError(error: unknown): Error {
       : "";
   if (["PGRST202", "PGRST205", "42P01", "42883"].includes(code))
     return new Error(
-      "В Supabase не установлена схема Arcwise или функция bootstrap_demo_user. Не пересоздавайте базу: проверьте миграции по инструкции подключения.",
+      "В Supabase не установлена часть схемы Arcwise. Не пересоздавайте базу: проверьте ещё не применённые миграции, включая 202611300002_multi_asset.sql, по инструкции подключения.",
     );
   if (code === "42501")
     return new Error(

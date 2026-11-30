@@ -14,13 +14,26 @@ import type {
   Message,
   Operation,
   Quote,
+  AssistantModelId,
+  AssetOperation,
+  PrivateAsset,
+  ReferenceQuote,
 } from "./types";
 import { defaults, demoData, demoQuotes, emptyData, uid } from "./lib/demo";
-import { ledger, portfolio } from "./lib/finance";
+import { decimal, ledger } from "./lib/finance";
 import { supabase } from "./lib/supabase";
 import { functionError } from "./lib/function-error";
 import { normalizeCoverId } from "./lib/account-covers";
 import { observeAuth, dataAccessError } from "./lib/auth-session";
+import {
+  DEFAULT_ASSISTANT_MODEL,
+  isAssistantModel,
+} from "./lib/assistant-models";
+import { validMood } from "./lib/moods";
+import { completeTargets } from "./lib/asset-classes";
+import { assetLedger, combinedPortfolio } from "./lib/asset-finance";
+import { isSecurityAccount } from "./lib/account-types";
+import { demoReferenceQuotes } from "./lib/reference-quotes";
 
 const PREVIEW_KEY = "arcwise-preview-v1";
 function savedPreview(): AppData {
@@ -30,6 +43,9 @@ function savedPreview(): AppData {
     const saved: AppData = JSON.parse(s);
     return {
       ...saved,
+      asset_operations: saved.asset_operations ?? [],
+      private_assets: saved.private_assets ?? [],
+      targets: completeTargets(saved.targets),
       accounts: saved.accounts.map((a) => ({
         ...a,
         cover_id: normalizeCoverId(a.cover_id),
@@ -58,6 +74,13 @@ function useAppState() {
       : {},
   );
   const [refreshing, setRefreshing] = useState(false);
+  const [referenceQuotes, setReferenceQuotes] = useState<
+    Record<string, ReferenceQuote>
+  >(() =>
+    !supabase && sessionStorage.getItem("arcwise-preview") === "true"
+      ? demoReferenceQuotes()
+      : {},
+  );
   const [quoteError, setQuoteError] = useState("");
   const currentOwner = useRef<string | null>(null);
   const generation = useRef(0);
@@ -101,23 +124,36 @@ function useAppState() {
       "conversations",
       "messages",
       "notifications",
+      "private_assets",
+      "asset_operations",
+      "reference_cache",
     ] as const;
     const rows = await Promise.all(
       names.map(async (name) => {
         const accumulated: Record<string, unknown>[] = [];
         for (let start = 0; start <= 10000; start += 1000) {
+          const table =
+            name === "asset_operations"
+              ? "asset_operations_client"
+              : name === "private_assets"
+                ? "private_assets_client"
+                : name === "accounts"
+                  ? "accounts_client"
+                  : name;
           let query = supabase!
-            .from(name)
+            .from(table)
             .select("*")
             .order(
-              name === "instruments"
-                ? "secid"
+              name === "instruments" || name === "reference_cache"
+                ? name === "instruments"
+                  ? "secid"
+                  : "code"
                 : ["targets", "settings", "risk_profiles"].includes(name)
                   ? "user_id"
                   : "id",
             )
             .range(start, start + 999);
-          if (name !== "instruments")
+          if (name !== "instruments" && name !== "reference_cache")
             query = query.eq(name === "profiles" ? "id" : "user_id", owner);
           const result = await query;
           if (result.error) return result;
@@ -148,6 +184,9 @@ function useAppState() {
       conversations,
       messages,
       notifications,
+      privateAssets,
+      assetOperations,
+      referenceCache,
     ] = rows.map((r) => r.data ?? []);
     const base = emptyData(owner);
     if (
@@ -161,6 +200,10 @@ function useAppState() {
         "Supabase не вернул профиль или настройки пользователя. Проверьте bootstrap_demo_user и RLS; локальные данные не будут подставлены.",
       );
     const target = targets[0];
+    if (!("assistant_model" in settings[0]))
+      throw new Error(
+        "Требуется обновление базы Arcwise. Примените добавочную миграцию 202611300001_usability.sql; существующие данные сохранятся.",
+      );
     setData({
       ...base,
       profile: profiles[0] ?? base.profile,
@@ -169,15 +212,10 @@ function useAppState() {
         cover_id: normalizeCoverId(a.cover_id),
       })),
       operations,
+      private_assets: privateAssets,
+      asset_operations: assetOperations,
       instruments,
-      targets: target
-        ? {
-            stocks: Number(target.stocks),
-            bonds: Number(target.bonds),
-            funds: Number(target.funds),
-            cash: Number(target.cash),
-          }
-        : base.targets,
+      targets: target ? completeTargets(target) : base.targets,
       settings: settings[0] ?? defaults,
       risk: risk[0] ?? base.risk,
       diary_entries: diary,
@@ -185,6 +223,14 @@ function useAppState() {
       messages,
       notifications,
     } as unknown as AppData);
+    setReferenceQuotes(
+      Object.fromEntries(
+        referenceCache.map((row) => [
+          String(row.code),
+          row.quote as unknown as ReferenceQuote,
+        ]),
+      ),
+    );
     if (settings[0])
       applyTheme(settings[0].theme as AppData["settings"]["theme"]);
   }
@@ -209,6 +255,7 @@ function useAppState() {
       setReady(false);
       setError("");
       setQuotes({});
+      setReferenceQuotes({});
       setUser(next);
       setData(emptyData(next?.id));
       try {
@@ -239,7 +286,7 @@ function useAppState() {
   async function refreshQuotes() {
     if (preview) {
       setQuoteError(
-        "MOEX не подключён в локальном просмотре. Показаны демонстрационные цены.",
+        "MOEX и ЦБ РФ не подключены в локальном просмотре. Показаны демонстрационные цены.",
       );
       return;
     }
@@ -250,7 +297,25 @@ function useAppState() {
     try {
       const { data: result, error } = await supabase.functions.invoke(
         "market-data",
-        { body: { secids: data.instruments.map((i) => i.secid) } },
+        {
+          body: {
+            secids: data.instruments.map((i) => i.secid),
+            currencies: [
+              ...new Set(
+                data.accounts
+                  .filter((a) => a.account_type === "currency")
+                  .map((a) => a.currency ?? "USD"),
+              ),
+            ],
+            metals: [
+              ...new Set(
+                data.accounts
+                  .filter((a) => a.account_type === "metal")
+                  .map((a) => a.metal_code ?? "XAU"),
+              ),
+            ],
+          },
+        },
       );
       if (error) throw await functionError(error);
       if (result.error) throw new Error(result.error);
@@ -258,6 +323,15 @@ function useAppState() {
       setQuotes(
         Object.fromEntries((result.quotes as Quote[]).map((q) => [q.secid, q])),
       );
+      if (result.referenceQuotes)
+        setReferenceQuotes(
+          Object.fromEntries(
+            (result.referenceQuotes as ReferenceQuote[]).map((q) => [
+              q.code,
+              q,
+            ]),
+          ),
+        );
       if (result.errors?.length) setQuoteError(result.errors.join(" · "));
     } catch (e) {
       if (owner === generation.current) {
@@ -320,14 +394,52 @@ function useAppState() {
     },
   ) {
     const existing = data.accounts.find((a) => a.id === input.id);
+    const hasHistory =
+      existing &&
+      ([...data.operations, ...data.asset_operations].some(
+        (o) => o.account_id === existing.id,
+      ) ||
+        data.private_assets.some((a) => a.account_id === existing.id));
+    if (
+      hasHistory &&
+      (input.account_type !== existing.account_type ||
+        (input.currency ?? existing.currency ?? "RUB") !==
+          (existing.currency ?? "RUB") ||
+        (input.metal_code ?? existing.metal_code ?? null) !==
+          (existing.metal_code ?? null))
+    )
+      throw new Error(
+        "Тип счёта, валюту и металл нельзя менять после появления операций. Создайте отдельный счёт.",
+      );
     if (!input.name.trim() || !input.broker_label.trim())
       throw new Error("Заполните название счёта и брокера");
+    const unitsChanged =
+      existing &&
+      (input.account_type !== existing.account_type ||
+        (input.currency ?? existing.currency) !== existing.currency ||
+        (input.metal_code ?? null) !== (existing.metal_code ?? null));
+    if (unitsChanged)
+      input = {
+        ...input,
+        valuation_price_rub: null,
+        valuation_as_of: null,
+        valuation_source: "",
+      };
+    if (
+      input.account_type === "currency" &&
+      input.currency === "RUB" &&
+      input.valuation_price_rub != null
+    )
+      throw new Error("Рублёвый остаток оценивается по курсу 1 ₽");
+    validateValuation(input);
     const account: Account = {
       id: input.id ?? uid(),
-      user_id: owner(),
       created_at: existing?.created_at ?? new Date().toISOString(),
       is_demo: existing?.is_demo ?? false,
+      currency: existing?.currency ?? "RUB",
+      metal_code: existing?.metal_code ?? null,
       ...input,
+      user_id: owner(),
       name: input.name.trim(),
       broker_label: input.broker_label.trim(),
       cover_id: normalizeCoverId(input.cover_id ?? existing?.cover_id),
@@ -352,6 +464,131 @@ function useAppState() {
     }));
     setToast("Счёт сохранён");
   }
+  async function savePrivateAsset(input: PrivateAsset) {
+    const epoch = generation.current;
+    const account = data.accounts.find((a) => a.id === input.account_id);
+    if (account?.account_type !== "smart")
+      throw new Error("Выпуск ЦФА доступен только на смарт-счёте");
+    if (!input.title.trim() || !input.issuer_name.trim())
+      throw new Error("Заполните название выпуска и эмитента");
+    validateValuation(input);
+    let saved = { ...input, user_id: owner() };
+    if (supabase && !preview) {
+      const { data: result, error } = await supabase.rpc("save_private_asset", {
+        p_asset: saved,
+      });
+      if (error) throw error;
+      saved = result;
+    }
+    ensureCurrent(epoch);
+    setData((d) => ({
+      ...d,
+      private_assets: [
+        ...d.private_assets.filter((a) => a.id !== saved.id),
+        saved,
+      ],
+    }));
+    setToast("Выпуск ЦФА сохранён");
+  }
+  async function deletePrivateAsset(id: string) {
+    if (data.asset_operations.some((o) => o.private_asset_id === id))
+      throw new Error("У выпуска есть операции. Сначала удалите их в журнале.");
+    const epoch = generation.current;
+    if (supabase && !preview) {
+      const { error } = await supabase.rpc("delete_private_asset", {
+        p_asset_id: id,
+      });
+      if (error) throw error;
+    }
+    ensureCurrent(epoch);
+    setData((d) => ({
+      ...d,
+      private_assets: d.private_assets.filter((a) => a.id !== id),
+    }));
+  }
+  async function saveAssetOperation(op: AssetOperation, edit = false) {
+    const epoch = generation.current;
+    if (!validMood(op.mood)) throw new Error("Выберите настроение из списка");
+    const account = data.accounts.find((a) => a.id === op.account_id);
+    if (!account || isSecurityAccount(account))
+      throw new Error("Выберите соответствующий счёт");
+    const previous = data.asset_operations.find(
+      (o) => o.client_request_id === op.client_request_id,
+    );
+    let saved = !edit && previous ? previous : { ...op, user_id: owner() };
+    assetLedger(
+      account,
+      [...data.asset_operations.filter((o) => o.id !== saved.id), saved],
+      data.private_assets,
+    );
+    if (supabase && !preview) {
+      const { data: result, error } = await supabase.rpc(
+        "save_asset_operation",
+        { p_operation: saved, p_operation_id: edit ? saved.id : null },
+      );
+      if (error) throw error;
+      saved = result;
+    }
+    ensureCurrent(epoch);
+    setData((d) => {
+      const old = d.diary_entries.find(
+          (n) => n.asset_operation_id === saved.id,
+        ),
+        time = new Date().toISOString();
+      return {
+        ...d,
+        asset_operations: [
+          ...d.asset_operations.filter((o) => o.id !== saved.id),
+          saved,
+        ],
+        diary_entries: [
+          ...d.diary_entries.filter((n) => n.asset_operation_id !== saved.id),
+          ...(saved.note || saved.mood
+            ? [
+                {
+                  id: old?.id ?? uid(),
+                  user_id: owner(),
+                  operation_id: null,
+                  asset_operation_id: saved.id,
+                  secid: null,
+                  body: saved.note || "Операция по счёту · " + account.name,
+                  tags: ["заметка к сделке"],
+                  mood: saved.mood,
+                  created_at: old?.created_at ?? time,
+                  updated_at: time,
+                },
+              ]
+            : []),
+        ],
+      };
+    });
+    if (supabase && !preview) await reload();
+    setToast("Операция сохранена");
+  }
+  async function deleteAssetOperation(id: string) {
+    const epoch = generation.current,
+      op = data.asset_operations.find((o) => o.id === id),
+      account = data.accounts.find((a) => a.id === op?.account_id);
+    if (!account) throw new Error("Операция не найдена");
+    assetLedger(
+      account,
+      data.asset_operations.filter((o) => o.id !== id),
+      data.private_assets,
+    );
+    if (supabase && !preview) {
+      const { error } = await supabase.rpc("delete_asset_operation", {
+        p_operation_id: id,
+      });
+      if (error) throw error;
+    }
+    ensureCurrent(epoch);
+    setData((d) => ({
+      ...d,
+      asset_operations: d.asset_operations.filter((o) => o.id !== id),
+      diary_entries: d.diary_entries.filter((n) => n.asset_operation_id !== id),
+    }));
+    setToast("Операция удалена");
+  }
   async function deleteAccount(id: string) {
     const epoch = generation.current;
     if (supabase && !preview) {
@@ -361,22 +598,27 @@ function useAppState() {
       if (error) throw error;
     }
     ensureCurrent(epoch);
-    const opIds = data.operations
+    const opIds = [...data.operations, ...data.asset_operations]
       .filter((o) => o.account_id === id)
       .map((o) => o.id);
     setData((d) => ({
       ...d,
       accounts: d.accounts.filter((a) => a.id !== id),
       operations: d.operations.filter((o) => o.account_id !== id),
+      asset_operations: d.asset_operations.filter((o) => o.account_id !== id),
+      private_assets: d.private_assets.filter((a) => a.account_id !== id),
       diary_entries: d.diary_entries.filter(
-        (n) => !n.operation_id || !opIds.includes(n.operation_id),
+        (n) => !opIds.includes(n.operation_id ?? n.asset_operation_id ?? ""),
       ),
     }));
     setToast("Счёт и связанные операции удалены");
   }
   async function saveOperation(op: Operation, edit = false) {
+    if (!validMood(op.mood)) throw new Error("Выберите настроение из списка");
     const epoch = generation.current;
-    if (!data.accounts.some((a) => a.id === op.account_id))
+    if (
+      !data.accounts.some((a) => a.id === op.account_id && isSecurityAccount(a))
+    )
       throw new Error("Сначала создайте счёт");
     const previous = data.operations.find(
       (o) => o.client_request_id === op.client_request_id,
@@ -410,16 +652,18 @@ function useAppState() {
         operations: [...d.operations.filter((o) => o.id !== saved.id), saved],
         diary_entries: [
           ...d.diary_entries.filter((n) => n.operation_id !== saved.id),
-          ...(saved.note
+          ...(saved.note || saved.mood
             ? [
                 {
                   id: old?.id ?? uid(),
                   user_id: owner(),
                   operation_id: saved.id,
                   secid: saved.secid,
-                  body: saved.note,
+                  body:
+                    saved.note ||
+                    `${saved.type} · ${saved.secid ?? "Денежная операция"}`,
                   tags: ["заметка к сделке"],
-                  mood: null,
+                  mood: saved.mood ?? null,
                   created_at: old?.created_at ?? time,
                   updated_at: time,
                 },
@@ -432,6 +676,8 @@ function useAppState() {
     setToast("Операция сохранена");
   }
   async function deleteOperation(id: string) {
+    if (data.asset_operations.some((o) => o.id === id))
+      return deleteAssetOperation(id);
     const epoch = generation.current;
     ledger(data.operations.filter((o) => o.id !== id));
     if (supabase && !preview) {
@@ -487,6 +733,12 @@ function useAppState() {
   async function saveSection<
     K extends "profile" | "settings" | "targets" | "risk",
   >(section: K, value: AppData[K]) {
+    if (
+      section === "settings" &&
+      (value as AppData["settings"]).assistant_model !== undefined &&
+      !isAssistantModel((value as AppData["settings"]).assistant_model)
+    )
+      throw new Error("Неизвестная модель ассистента");
     const table = {
       profile: "profiles",
       settings: "settings",
@@ -547,7 +799,10 @@ function useAppState() {
     includeDiary = false,
     local = false,
     signal?: AbortSignal,
+    model: AssistantModelId = DEFAULT_ASSISTANT_MODEL,
   ) {
+    if (!isAssistantModel(model))
+      throw new Error("Неизвестная модель ассистента");
     const epoch = generation.current;
     if (!local) {
       if (!supabase || preview)
@@ -563,6 +818,7 @@ function useAppState() {
             client_request_id: requestId,
             selectedSecid,
             includeDiary,
+            model,
           },
           signal,
         },
@@ -573,8 +829,16 @@ function useAppState() {
       await reload();
       return;
     }
-    const p = portfolio(data.operations, data.instruments, quotes);
-    const content = `Локальный демоответ · DeepSeek не вызывался\n\nОценённая стоимость портфеля: ${p.total.toFixed(2)} ₽${p.partial ? " (частичная оценка)" : ""}. Денежный остаток: ${p.cash.toFixed(2)} ₽. Открытых позиций: ${p.positions.length}.\n\nСопоставьте текущую структуру с целями. План ребалансировки рассчитывается приложением на странице «Цели». Истории новостей и календаря будущих выплат здесь нет.${includeDiary ? "\n\nДля анализа личных записей подключите серверный AI. Локальный ответ не создаёт ссылки на источники." : ""}\n\nНе является индивидуальной инвестиционной рекомендацией.`;
+    const p = combinedPortfolio(
+      data.operations,
+      data.instruments,
+      quotes,
+      data.accounts,
+      data.asset_operations,
+      data.private_assets,
+      referenceQuotes,
+    );
+    const content = `Локальный демоответ · DeepSeek не вызывался\n\nОценённая стоимость портфеля: ${p.total.toFixed(2)} ₽${p.partial ? " (частичная оценка)" : ""}. Денежный остаток: ${p.cash.toFixed(2)} ₽. Открытых позиций: ${p.positionCount}.\n\nСопоставьте текущую структуру с целями. План ребалансировки рассчитывается приложением на странице «Цели». Истории новостей и календаря будущих выплат здесь нет.${includeDiary ? "\n\nДля анализа личных записей подключите серверный AI. Локальный ответ не создаёт ссылки на источники." : ""}\n\nНе является индивидуальной инвестиционной рекомендацией.`;
     const now = new Date().toISOString();
     const messages: Message[] = [
       {
@@ -584,6 +848,7 @@ function useAppState() {
         role: "user",
         content: text,
         status: "local_demo",
+        model_id: null,
         client_request_id: requestId,
         created_at: now,
       },
@@ -594,6 +859,7 @@ function useAppState() {
         role: "assistant",
         content,
         status: "local_demo",
+        model_id: null,
         client_request_id: requestId,
         created_at: now,
       },
@@ -626,7 +892,15 @@ function useAppState() {
   }
   useEffect(() => {
     if (!ready || (!preview && !user) || !Object.keys(quotes).length) return;
-    const p = portfolio(data.operations, data.instruments, quotes);
+    const p = combinedPortfolio(
+      data.operations,
+      data.instruments,
+      quotes,
+      data.accounts,
+      data.asset_operations,
+      data.private_assets,
+      referenceQuotes,
+    );
     const now = new Date().toISOString();
     const candidates: {
       kind: string;
@@ -708,6 +982,10 @@ function useAppState() {
   }, [
     quotes,
     data.operations,
+    data.asset_operations,
+    data.accounts,
+    data.private_assets,
+    referenceQuotes,
     data.targets,
     data.settings.notification_rules,
     ready,
@@ -725,12 +1003,14 @@ function useAppState() {
     setUser(null);
     setData(emptyData());
     setQuotes({});
+    setReferenceQuotes({});
   }
   function enterPreview() {
     generation.current++;
     const saved = savedPreview();
     setData(saved);
     setQuotes(demoQuotes());
+    setReferenceQuotes(demoReferenceQuotes());
     setPreview(true);
     sessionStorage.setItem("arcwise-preview", "true");
   }
@@ -742,6 +1022,7 @@ function useAppState() {
     error,
     toast,
     quotes,
+    referenceQuotes,
     refreshing,
     quoteError,
     theme,
@@ -754,6 +1035,9 @@ function useAppState() {
     refreshQuotes,
     saveAccount,
     deleteAccount,
+    savePrivateAsset,
+    deletePrivateAsset,
+    saveAssetOperation,
     saveOperation,
     deleteOperation,
     saveDiary,
@@ -780,4 +1064,23 @@ export function useApp() {
   const c = useContext(Context);
   if (!c) throw new Error("AppProvider отсутствует");
   return c;
+}
+
+function validateValuation(input: {
+  valuation_price_rub?: string | null;
+  valuation_as_of?: string | null;
+  valuation_source?: string;
+}) {
+  if (
+    input.valuation_price_rub != null &&
+    (!input.valuation_as_of ||
+      !input.valuation_source?.trim() ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(input.valuation_as_of) ||
+      !new Date(input.valuation_as_of).getTime() ||
+      decimal(input.valuation_price_rub).lt(0) ||
+      decimal(input.valuation_price_rub).gt("1000000000000000"))
+  )
+    throw new Error(
+      "Для ручной оценки укажите неотрицательную цену за единицу, дату и источник",
+    );
 }

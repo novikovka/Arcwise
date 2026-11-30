@@ -16,6 +16,7 @@
     "typecheck:edge": "deno check --config supabase/functions/deno.json supabase/functions/market-data/index.ts supabase/functions/assistant/index.ts",
     "test:edge": "deno test --allow-env --config supabase/functions/deno.json supabase/functions/_shared/http_test.ts",
     "test:cloud": "node scripts/check-cloud.mjs",
+    "check:cbr": "node scripts/check-cbr.mjs",
     "check:moex": "node scripts/check-moex.mjs",
     "format": "prettier --write src tests scripts supabase/functions *.json *.ts *.js",
     "check:supabase": "node scripts/check-supabase.mjs"

@@ -3,20 +3,11 @@ import { Link } from "react-router-dom";
 import { X, Plus, Sparkles } from "lucide-react";
 import { useApp } from "../store";
 import { num, rub } from "../lib/finance";
-import type { AssetClass } from "../types";
-export const classNames: Record<AssetClass, string> = {
-  bonds: "Облигации",
-  stocks: "Акции",
-  funds: "Фонды",
-  cash: "Деньги",
-};
-export const classColors: Record<AssetClass, string> = {
-  bonds: "#4d78ff",
-  stocks: "#dc8b00",
-  funds: "#9055ff",
-  cash: "#ed407b",
-};
-export const classes: AssetClass[] = ["bonds", "stocks", "funds", "cash"];
+export {
+  CLASS_NAMES as classNames,
+  CLASS_COLORS as classColors,
+  ASSET_CLASSES as classes,
+} from "../lib/asset-classes";
 export function Card({
   children,
   className = "",

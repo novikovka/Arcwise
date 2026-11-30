@@ -63,11 +63,13 @@ export function Structure({
   values: Record<string, Decimal>;
   total: Decimal;
 }) {
-  const data = classes.map((k) => ({
-    name: classNames[k],
-    value: values[k].toNumber(),
-    color: classColors[k],
-  }));
+  const data = classes
+    .filter((k) => values[k].gt(0))
+    .map((k) => ({
+      name: classNames[k],
+      value: values[k].toNumber(),
+      color: classColors[k],
+    }));
   return (
     <div className="structure">
       <div className="donut">

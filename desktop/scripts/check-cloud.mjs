@@ -87,6 +87,12 @@ try {
       .update({ stocks: 20, bonds: 55, funds: 20, cash: 5 })
       .eq("user_id", a.user.id),
   );
+  ok(
+    await a.client
+      .from("settings")
+      .update({ assistant_model: "deepseek-v4-pro" })
+      .eq("user_id", a.user.id),
+  );
   ok(await a.client.auth.signOut());
   ok(
     await a.client.auth.signInWithPassword({
@@ -99,6 +105,16 @@ try {
   assert.equal(restored.length, 1);
   assert.equal(restored[0].cover_id, "rose");
   assert.equal(restored[0].name, "Сохранённый счёт A");
+  assert.equal(
+    ok(await a.client.from("settings").select("assistant_model").single())
+      .assistant_model,
+    "deepseek-v4-pro",
+  );
+  assert.equal(
+    ok(await b.client.from("settings").select("assistant_model").single())
+      .assistant_model,
+    "deepseek-flash",
+  );
   assert.equal(
     ok(await a.client.from("profiles").select("display_name").single())
       .display_name,
@@ -204,6 +220,7 @@ try {
     amount_rub: "100",
     fee_rub: "0",
     note: "Проверка идемпотентности",
+    mood: "сомневаюсь",
     client_request_id: crypto.randomUUID(),
   };
   const saved = await Promise.all(
@@ -212,6 +229,17 @@ try {
     ),
   );
   assert.equal(new Set(saved.map((o) => o.id)).size, 1);
+  assert(saved.every((o) => o.mood === "сомневаюсь"));
+  assert.equal(
+    ok(
+      await a.client
+        .from("diary_entries")
+        .select("mood")
+        .eq("operation_id", saved[0].id)
+        .single(),
+    ).mood,
+    "сомневаюсь",
+  );
   assert.equal(ok(await a.client.from("operations").select("*")).length, 10);
   ok(await a.client.rpc("delete_account", { p_account_id: accountsA[0].id }));
   ok(await a.client.rpc("bootstrap_demo_user"));
@@ -228,6 +256,209 @@ try {
   ok(await a.client.rpc("bootstrap_demo_user"));
   assert.equal(ok(await a.client.from("accounts").select("*")).length, 0);
   assert.equal(ok(await b.client.from("accounts").select("*")).length, 1);
+  // These writes affect only the disposable user A created by this script.
+  const nativeAccounts = ok(
+    await a.client
+      .from("accounts")
+      .insert([
+        {
+          user_id: a.user.id,
+          name: "SQL check USD",
+          broker_label: "Тест",
+          account_type: "currency",
+          currency: "USD",
+        },
+        {
+          user_id: a.user.id,
+          name: "SQL check gold",
+          broker_label: "Тест",
+          account_type: "metal",
+          metal_code: "XAU",
+        },
+        {
+          user_id: a.user.id,
+          name: "SQL check DFA",
+          broker_label: "Тест",
+          account_type: "smart",
+        },
+        {
+          user_id: a.user.id,
+          name: "SQL check PDS",
+          broker_label: "Тест",
+          account_type: "pds",
+        },
+      ])
+      .select(),
+  );
+  const usd = nativeAccounts.find((x) => x.account_type === "currency");
+  const native = (account, type, fields = {}) => ({
+    account_id: account,
+    type,
+    private_asset_id: null,
+    occurred_at: new Date().toISOString(),
+    quantity: null,
+    price_rub: null,
+    amount_rub: null,
+    fee_rub: "0",
+    note: "Проверка native",
+    mood: "по плану",
+    client_request_id: crypto.randomUUID(),
+    ...fields,
+  });
+  const nativeDeposit = native(usd.id, "DEPOSIT", {
+    quantity: "100.00000001",
+    user_id: b.user.id,
+  });
+  const nativeSaved = await Promise.all(
+    Array.from({ length: 3 }, () =>
+      a.client
+        .rpc("save_asset_operation", {
+          p_operation: nativeDeposit,
+          p_operation_id: null,
+        })
+        .then(ok),
+    ),
+  );
+  assert.equal(new Set(nativeSaved.map((x) => x.id)).size, 1);
+  assert.equal(nativeSaved[0].quantity, "100.00000001");
+  assert.equal(nativeSaved[0].user_id, a.user.id);
+  const sales = await Promise.all(
+    Array.from({ length: 2 }, () =>
+      a.client.rpc("save_asset_operation", {
+        p_operation: native(usd.id, "SELL", {
+          quantity: "60",
+          price_rub: "100",
+        }),
+        p_operation_id: null,
+      }),
+    ),
+  );
+  assert.equal(
+    sales.filter((x) => !x.error).length,
+    1,
+    "Блокировка счёта должна предотвратить две продажи сверх остатка",
+  );
+  assert.equal(
+    ok(
+      await b.client
+        .from("asset_operations_client")
+        .select("*")
+        .eq("account_id", usd.id),
+    ).length,
+    0,
+  );
+  assert(
+    (
+      await b.client.rpc("delete_asset_operation", {
+        p_operation_id: nativeSaved[0].id,
+      })
+    ).error,
+  );
+  assert(
+    (
+      await a.client.rpc("delete_asset_operation", {
+        p_operation_id: nativeSaved[0].id,
+      })
+    ).error,
+    "Удаление раннего поступления должно отклоняться",
+  );
+  const smart = nativeAccounts.find((x) => x.account_type === "smart");
+  const issue = ok(
+    await a.client.rpc("save_private_asset", {
+      p_asset: {
+        account_id: smart.id,
+        title: "Проверочный выпуск",
+        issuer_name: "Проверочный эмитент",
+        valuation_price_rub: "1000.12345678",
+        valuation_as_of: new Date().toISOString().slice(0, 10),
+        valuation_source: "Тест",
+      },
+    }),
+  );
+  ok(
+    await a.client.rpc("save_asset_operation", {
+      p_operation: native(smart.id, "DEPOSIT", { amount_rub: "5000" }),
+    }),
+  );
+  ok(
+    await a.client.rpc("save_asset_operation", {
+      p_operation: native(smart.id, "BUY", {
+        private_asset_id: issue.id,
+        quantity: "1.5",
+        price_rub: "1000",
+      }),
+    }),
+  );
+  assert.equal(
+    ok(
+      await b.client
+        .from("private_assets_client")
+        .select("*")
+        .eq("id", issue.id),
+    ).length,
+    0,
+  );
+  const pdsAccount = nativeAccounts.find((x) => x.account_type === "pds");
+  ok(
+    await a.client.rpc("save_asset_operation", {
+      p_operation: native(pdsAccount.id, "DEPOSIT", { amount_rub: "36000" }),
+    }),
+  );
+  ok(
+    await a.client.rpc("save_asset_operation", {
+      p_operation: native(pdsAccount.id, "COFINANCING", {
+        amount_rub: "12000",
+      }),
+    }),
+  );
+  ok(
+    await a.client.rpc("save_asset_operation", {
+      p_operation: native(pdsAccount.id, "INVESTMENT_RESULT", {
+        amount_rub: "-100",
+      }),
+    }),
+  );
+  const metal = nativeAccounts.find((x) => x.account_type === "metal");
+  ok(
+    await a.client.rpc("save_asset_operation", {
+      p_operation: native(metal.id, "BUY", {
+        quantity: "0.12345678",
+        price_rub: "9000",
+      }),
+    }),
+  );
+  ok(await a.client.auth.signOut());
+  ok(
+    await a.client.auth.signInWithPassword({
+      email: a.email,
+      password: a.password,
+    }),
+  );
+  assert.equal(
+    ok(
+      await a.client
+        .from("asset_operations_client")
+        .select("quantity")
+        .eq("id", nativeSaved[0].id)
+        .single(),
+    ).quantity,
+    "100.00000001",
+  );
+  for (const account of nativeAccounts)
+    ok(await a.client.rpc("delete_account", { p_account_id: account.id }));
+  assert.equal(
+    ok(await a.client.from("asset_operations_client").select("*")).length,
+    0,
+  );
+  assert.equal(
+    ok(await a.client.from("private_assets_client").select("*")).length,
+    0,
+  );
+  ok(await a.client.rpc("bootstrap_demo_user"));
+  assert.equal(ok(await a.client.from("accounts").select("*")).length, 0);
+  console.log(
+    "PASS: валюта, граммы, ЦФА и ПДС; дробная точность, RLS новых таблиц, повторный вход, сериализация продаж и каскадное удаление.",
+  );
   console.log(
     "PASS: реальные signup/session, параллельный seed, идемпотентные операции, RLS двух пользователей, удаление последнего счёта и повторный вход.",
   );
@@ -236,7 +467,11 @@ try {
   );
   if (process.argv.includes("--integrations")) {
     const market = await a.client.functions.invoke("market-data", {
-      body: { secids: ["SBER", "LQDT", "SU26238RMFS4"] },
+      body: {
+        secids: ["SBER", "LQDT", "SU26238RMFS4"],
+        currencies: ["USD"],
+        metals: ["XAU"],
+      },
     });
     if (
       market.error ||
@@ -247,6 +482,12 @@ try {
         "НЕ ПРОВЕРЕНО: реальные котировки MOEX; проверьте ответ market-data и сеть.",
       );
     else console.log("PASS: market-data вернул три нормализованные котировки.");
+    if (
+      market.data?.referenceQuotes?.length === 2 &&
+      !market.data?.errors?.some((e) => /ЦБ/.test(e))
+    )
+      console.log("PASS: market-data вернул USD и XAU из ЦБ РФ.");
+    else console.log("НЕ ПРОВЕРЕНО: справочные цены ЦБ из Edge Runtime.");
     const noAuth = await fetch(url + "/functions/v1/market-data", {
       method: "POST",
       headers: { apikey: key, "Content-Type": "application/json" },
