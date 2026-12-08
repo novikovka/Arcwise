@@ -242,6 +242,12 @@ for (const theme of ["light", "dark"]) {
     await expect(
       page.getByRole("button", { name: "Спросить", exact: true }),
     ).toBeDisabled();
+    // A legacy profile without a nickname must still be able to change its demo plan.
+    await page.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem("arcwise-preview-v1")!);
+      d.profile.nickname = "";
+      localStorage.setItem("arcwise-preview-v1", JSON.stringify(d));
+    });
     await page.goto("/plans");
     await page.getByRole("button", { name: "Выбрать «Плюс»" }).click();
     await expect(page.getByRole("dialog")).toContainText(

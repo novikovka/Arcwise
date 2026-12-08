@@ -791,7 +791,12 @@ function useAppState() {
       !isAssistantModel((value as AppData["settings"]).assistant_model)
     )
       throw new Error("Неизвестная модель ассистента");
-    if (section === "profile")
+    if (
+      section === "profile" &&
+      ((value as AppData["profile"]).display_name !==
+        data.profile.display_name ||
+        (value as AppData["profile"]).nickname !== data.profile.nickname)
+    )
       profileDraft(
         (value as AppData["profile"]).display_name,
         (value as AppData["profile"]).nickname,
