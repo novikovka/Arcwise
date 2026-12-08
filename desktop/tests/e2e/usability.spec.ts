@@ -59,11 +59,12 @@ for (const theme of ["light", "dark"])
         page.getByText("DeepSeek · серверная настройка"),
       ).toHaveCount(0);
       await page.goto("/accounts");
+      await page
+        .getByRole("button", { name: "Добавить счёт", exact: true })
+        .click();
       const form = page.locator(".new-account");
       await expect(form.getByRole("radio")).toHaveCount(9);
-      const first = await page.locator(".account-card").first().boundingBox();
-      const editor = await form.boundingBox();
-      expect(editor!.x).toBeGreaterThan(first!.x + first!.width);
+      await expect(page.getByRole("dialog")).toBeVisible();
       await form
         .getByLabel("Название", { exact: true })
         .fill("Новый счёт с длинным названием для проверки высоты карточки");
@@ -75,7 +76,7 @@ for (const theme of ["light", "dark"])
         form.getByLabel("Предварительный вид счёта"),
       ).toHaveAttribute("data-cover-id", "sunshine");
       await form
-        .getByRole("button", { name: "Добавить счёт", exact: true })
+        .getByRole("button", { name: "Создать счёт", exact: true })
         .click();
       const yellow = page
         .locator(".account-card")
@@ -90,8 +91,7 @@ for (const theme of ["light", "dark"])
           els.map((el) => el.getBoundingClientRect().height),
         );
       expect(Math.max(...boxes) - Math.min(...boxes)).toBeLessThan(1);
-      const right = await form.boundingBox();
-      expect(Math.abs(right!.x - editor!.x)).toBeLessThan(1);
+      await expect(page.getByRole("dialog")).toHaveCount(0);
       await page.screenshot({
         path: `output/usability/${theme}/${viewport.width}x${viewport.height}/accounts.png`,
         fullPage: true,

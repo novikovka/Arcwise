@@ -1952,7 +1952,8 @@ dialog > p {
     grid-template-rows: calc((100vh - 350px) * 0.45) minmax(252px, 1fr);
   }
   .overview-chart .value-chart {
-    height: calc(100% - 36px);
+    height: clamp(148px, 16vw, 220px);
+    min-height: 148px;
   }
   .portfolio-table {
     min-height: calc(100vh - 222px);

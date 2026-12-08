@@ -25,6 +25,9 @@ for (const theme of ["light", "dark"])
       }
       async function create(type: string, name: string) {
         await page.goto("/accounts");
+        await page
+          .getByRole("button", { name: "Добавить счёт", exact: true })
+          .click();
         const f = page.locator(".new-account");
         await f.getByLabel("Название", { exact: true }).fill(name);
         await f
@@ -42,7 +45,7 @@ for (const theme of ["light", "dark"])
         if (type === "metal")
           await f.getByLabel("Металл", { exact: true }).selectOption("XAU");
         await f
-          .getByRole("button", { name: "Добавить счёт", exact: true })
+          .getByRole("button", { name: "Создать счёт", exact: true })
           .click();
         await expect(
           page.locator(".account-card").filter({ hasText: name }),

@@ -227,10 +227,8 @@ function AccountEditor({
     </Modal>
   );
 }
-export function Accounts() {
-  const { data, quotes, referenceQuotes, saveAccount } = useApp();
-  const p = usePortfolio();
-  const [edit, setEdit] = useState<Account | null>(null);
+function NewAccountDialog({ onClose }: { onClose: () => void }) {
+  const { saveAccount } = useApp();
   const [name, setName] = useState("");
   const [broker, setBroker] = useState("");
   const [type, setType] = useState<Account["account_type"]>("broker");
@@ -239,6 +237,85 @@ export function Accounts() {
   const [coverId, setCoverId] = useState<AccountCoverId>(DEFAULT_COVER_ID);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  return (
+    <Modal title="Новый счёт" onClose={onClose}>
+      <div className="new-account">
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setBusy(true);
+            setError("");
+            try {
+              await saveAccount({
+                name: name.trim(),
+                broker_label: broker.trim(),
+                account_type: type,
+                ...accountUnitInput(type, currency, metal),
+                cover_id: coverId,
+              });
+              setName("");
+              setBroker("");
+              onClose();
+            } catch (e) {
+              setError(message(e));
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          <Field label="Название">
+            <input
+              autoFocus
+              required
+              maxLength={80}
+              placeholder="Например, ВТБ брокерский"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </Field>
+          <Field label="Брокер / банк / НПФ">
+            <input
+              required
+              maxLength={80}
+              placeholder="Название брокера"
+              value={broker}
+              onChange={(e) => setBroker(e.target.value)}
+            />
+          </Field>
+          <AccountUnitFields
+            type={type}
+            currency={currency}
+            metal={metal}
+            onType={setType}
+            onCurrency={setCurrency}
+            onMetal={setMetal}
+          />
+          <CoverPicker value={coverId} onChange={setCoverId} disabled={busy} />
+          <AccountCover
+            name={name}
+            accountType={type}
+            broker={broker}
+            coverId={coverId}
+            value="0 ₽"
+            preview
+          />
+          <ErrorBox>{error}</ErrorBox>
+          <Btn className="full" primary disabled={busy} type="submit">
+            {busy ? "Сохраняем…" : "Создать счёт"}
+          </Btn>
+          <small className="muted">
+            Новый счёт начинается с нулевого остатка.
+          </small>
+        </form>
+      </div>
+    </Modal>
+  );
+}
+export function Accounts() {
+  const { data, quotes, referenceQuotes } = useApp();
+  const p = usePortfolio();
+  const [edit, setEdit] = useState<Account | null>(null);
+  const [creating, setCreating] = useState(false);
   return (
     <>
       <Title
@@ -251,14 +328,18 @@ export function Accounts() {
           </small>
           <strong className="header-total">{rub(p.total)}</strong>
         </div>
+        <Btn primary onClick={() => setCreating(true)}>
+          <Plus size={17} />
+          Добавить счёт
+        </Btn>
       </Title>
-      <div className="grid accounts-layout">
+      <div className="accounts-page">
         <div className="grid accounts-grid">
           {!data.accounts.length && (
             <Card className="empty-accounts">
               <Empty
                 title="Пока нет счетов"
-                text="Создайте первый счёт в форме справа. Новый счёт начнётся с нулевого остатка."
+                text="Нажмите «Добавить счёт», чтобы создать первый. Новый счёт начнётся с нулевого остатка."
               />
             </Card>
           )}
@@ -325,82 +406,8 @@ export function Accounts() {
             );
           })}
         </div>
-        <Card className="new-account">
-          <div className="ticker">
-            <Plus size={20} />
-          </div>
-          <h2>Новый счёт</h2>
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              setBusy(true);
-              setError("");
-              try {
-                await saveAccount({
-                  name: name.trim(),
-                  broker_label: broker.trim(),
-                  account_type: type,
-                  ...accountUnitInput(type, currency, metal),
-                  cover_id: coverId,
-                });
-                setName("");
-                setBroker("");
-              } catch (e) {
-                setError(message(e));
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            <Field label="Название">
-              <input
-                required
-                maxLength={80}
-                placeholder="Например, ВТБ брокерский"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
-            </Field>
-            <Field label="Брокер / банк / НПФ">
-              <input
-                required
-                maxLength={80}
-                placeholder="Название брокера"
-                value={broker}
-                onChange={(e) => setBroker(e.target.value)}
-              />
-            </Field>
-            <AccountUnitFields
-              type={type}
-              currency={currency}
-              metal={metal}
-              onType={setType}
-              onCurrency={setCurrency}
-              onMetal={setMetal}
-            />
-            <CoverPicker
-              value={coverId}
-              onChange={setCoverId}
-              disabled={busy}
-            />
-            <AccountCover
-              name={name}
-              accountType={type}
-              broker={broker}
-              coverId={coverId}
-              value="0 ₽"
-              preview
-            />
-            <ErrorBox>{error}</ErrorBox>
-            <Btn className="full" primary disabled={busy} type="submit">
-              {busy ? "Сохраняем…" : "Добавить счёт"}
-            </Btn>
-            <small className="muted">
-              Новый счёт начинается с нулевого остатка.
-            </small>
-          </form>
-        </Card>
       </div>
+      {creating && <NewAccountDialog onClose={() => setCreating(false)} />}
       {edit && <AccountEditor account={edit} onClose={() => setEdit(null)} />}
     </>
   );

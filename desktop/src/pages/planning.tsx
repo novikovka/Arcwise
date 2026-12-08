@@ -40,7 +40,7 @@ export function Goals() {
     (k) => !selected.includes(k) && targets[k] !== 0,
   );
   const plan = rebalance(p.classes, targets, noSales);
-  const out = classes.filter(
+  const out = selected.filter(
     (k) =>
       p.total.gt(0) &&
       p.classes[k].div(p.total).times(100).minus(data.targets[k]).abs().gt(5),
@@ -82,7 +82,7 @@ export function Goals() {
         <Card>
           <h2>Факт ↔ цель</h2>
           <div className="target-rows">
-            {classes.map((k) => {
+            {selected.map((k) => {
               const share = p.total.gt(0)
                 ? p.classes[k].div(p.total).times(100).toNumber()
                 : 0;

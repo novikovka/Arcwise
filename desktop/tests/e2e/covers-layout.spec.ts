@@ -20,6 +20,9 @@ for (const theme of ["light", "dark"])
         "data-cover-id",
         "teal-blue",
       );
+      await page
+        .getByRole("button", { name: "Добавить счёт", exact: true })
+        .click();
       const form = page.locator(".new-account");
       await form
         .getByLabel("Название", { exact: true })
@@ -45,13 +48,13 @@ for (const theme of ["light", "dark"])
         ).toHaveAttribute("data-cover-id", id);
       }
       await form
-        .getByRole("button", { name: "Добавить счёт", exact: true })
+        .getByRole("button", { name: "Создать счёт", exact: true })
         .scrollIntoViewIfNeeded();
       await expect(
-        form.getByRole("button", { name: "Добавить счёт", exact: true }),
+        form.getByRole("button", { name: "Создать счёт", exact: true }),
       ).toBeInViewport();
       await form
-        .getByRole("button", { name: "Добавить счёт", exact: true })
+        .getByRole("button", { name: "Создать счёт", exact: true })
         .click();
       const saved = page
         .locator(".account-card")

@@ -39,6 +39,13 @@ for (const theme of ["light", "dark"])
       await expect(page.locator(".kpis .stat").nth(1)).toContainText(/9\s?742/);
       await expect(page.locator(".kpis .stat").nth(2)).toContainText("—");
       await screenshot("overview");
+      const plot = page.locator(".overview-chart .recharts-area-curve");
+      await expect(plot).toBeVisible();
+      expect((await plot.boundingBox())!.height).toBeGreaterThan(30);
+      expect(
+        (await page.locator(".overview-chart .value-chart").boundingBox())!
+          .height,
+      ).toBeGreaterThan(140);
       const structure = await page.locator(".overview-structure").boundingBox();
       await page.setViewportSize({
         ...viewport,
@@ -89,6 +96,39 @@ for (const theme of ["light", "dark"])
         await screenshot("accounts-" + count);
       }
       expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(1);
+      for (const cover of await page
+        .locator(".account-card .account-cover")
+        .all()) {
+        const box = (await cover.boundingBox())!,
+          value = (await cover.locator(":scope > strong").boundingBox())!;
+        expect(value.y + value.height).toBeLessThanOrEqual(box.y + box.height);
+      }
+      await expect(page.locator(".new-account")).toHaveCount(0);
+      await page
+        .getByRole("button", { name: "Добавить счёт", exact: true })
+        .click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await page
+        .getByRole("dialog")
+        .getByLabel("Название", { exact: true })
+        .fill("Отменённый счёт");
+      await page
+        .getByRole("dialog")
+        .getByRole("radio", { name: "Фиолетовая", exact: true })
+        .check();
+      await screenshot("new-account-dialog");
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(page.locator(".account-card")).toHaveCount(7);
+      await page
+        .getByRole("button", { name: "Добавить счёт", exact: true })
+        .click();
+      await expect(
+        page.getByRole("dialog").getByLabel("Название", { exact: true }),
+      ).toHaveValue("");
+      await page
+        .getByRole("button", { name: "Закрыть окно", exact: true })
+        .click();
       await page.goto("/operations");
       const caption = await page.locator(".flow-caption").boundingBox(),
         chart = await page.locator(".flow-chart").boundingBox();
@@ -134,6 +174,11 @@ for (const theme of ["light", "dark"])
         await group
           .getByRole("checkbox", { name: label, exact: true })
           .uncheck();
+      await page.goto("/goals");
+      await expect(page.locator(".target-row")).toHaveCount(4);
+      await expect(page.locator(".slider-field")).toHaveCount(4);
+      await screenshot("goals-four");
+      await page.goto("/settings");
       await group.getByRole("checkbox", { name: /Деньги/ }).click();
       await page
         .getByRole("button", { name: "Обнулить в черновике и настроить цели" })
@@ -170,11 +215,22 @@ for (const theme of ["light", "dark"])
             created_at: now,
             quantity: null,
             price_rub: null,
-            amount_rub: "100",
+            amount_rub: "200",
             fee_rub: "0",
             note: "",
           },
         ];
+        d.operations.push({
+          ...d.operations[0],
+          id: "buy-stock",
+          client_request_id: "buy-stock",
+          type: "BUY",
+          secid: "SBER",
+          quantity: 1,
+          price_rub: "100",
+          amount_rub: null,
+          created_at: new Date(Date.now() + 1).toISOString(),
+        });
         localStorage.setItem("arcwise-preview-v1", JSON.stringify(d));
       });
       await page.reload();
@@ -184,9 +240,16 @@ for (const theme of ["light", "dark"])
           { exact: false },
         ),
       ).toBeVisible();
+      await expect(page.locator(".target-row")).toHaveCount(3);
       await expect(
         page.locator(".target-row").filter({ hasText: "Деньги" }),
-      ).toContainText("100");
+      ).toHaveCount(0);
+      await expect(
+        page.locator(".target-row").filter({ hasText: "Валюта" }),
+      ).toHaveCount(0);
+      await expect(
+        page.locator(".target-row").filter({ hasText: "Акции" }),
+      ).toContainText("74,1");
       await page.goto("/settings");
       for (const label of ["Валюта", "Металлы", "ПДС", "ЦФА"])
         await group.getByRole("checkbox", { name: label, exact: true }).check();

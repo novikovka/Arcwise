@@ -570,3 +570,41 @@
     transition: none;
   }
 }
+
+/* Account creation is a separate dialog; the list uses the whole content area. */
+.accounts-page .accounts-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  align-items: stretch;
+  grid-auto-rows: 1fr;
+  gap: 18px;
+}
+.accounts-page .account-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 362px;
+  min-width: 0;
+}
+.accounts-page .account-card .account-cover {
+  height: auto;
+  min-height: 195px;
+}
+.accounts-page .empty-accounts {
+  grid-column: 1/-1;
+}
+dialog .new-account {
+  position: static;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+dialog .new-account .account-cover-preview {
+  margin-block: 14px;
+}
+.overview-chart .value-chart {
+  flex-shrink: 0;
+  min-width: 0;
+}

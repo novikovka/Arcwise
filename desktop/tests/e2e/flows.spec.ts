@@ -21,12 +21,15 @@ for (const theme of ["light", "dark"]) {
     await page.setViewportSize({ width: 1280, height: 800 });
     await preview(page, theme);
     await page.getByRole("link", { name: "Счета", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Добавить счёт", exact: true })
+      .click();
     await page.getByLabel("Название", { exact: true }).fill("Отдельный счёт");
     await page
       .getByLabel("Брокер / банк / НПФ", { exact: true })
       .fill("Ручной учёт");
     await page
-      .getByRole("button", { name: "Добавить счёт", exact: true })
+      .getByRole("button", { name: "Создать счёт", exact: true })
       .click();
     const second = page
       .locator(".account-card")
