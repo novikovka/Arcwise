@@ -1,4 +1,4 @@
-import { combinedPortfolio } from "../../../src/lib/asset-finance.ts";
+import { portfolioPerformance } from "../../../src/lib/performance.ts";
 import { completeTargets } from "../../../src/lib/asset-classes.ts";
 import type {
   Account,
@@ -236,15 +236,18 @@ Deno.serve((req) =>
           },
         ]),
       );
-      const p = combinedPortfolio(
-        operations,
-        instruments,
+      const performance = portfolioPerformance(
+        {
+          operations,
+          instruments,
+          accounts: accountRows as unknown as Account[],
+          asset_operations: assetOperationRows as unknown as AssetOperation[],
+          private_assets: privateAssetRows as unknown as PrivateAsset[],
+        },
         quotes,
-        accountRows as unknown as Account[],
-        assetOperationRows as unknown as AssetOperation[],
-        privateAssetRows as unknown as PrivateAsset[],
         references,
       );
+      const p = performance.value;
       const targets = completeTargets(targetRow as unknown as Targets);
       const risk = riskRow as unknown as {
         answers: number[];
@@ -309,6 +312,12 @@ Deno.serve((req) =>
           : accounts.find((a) => a.id === id)?.name;
       const summary = {
         evaluatedValueRub: p.total.toFixed(2),
+        allTimeResultRub: performance.allTime?.toFixed(2) ?? null,
+        allTimeResultUnavailableReason: performance.allTimeReason,
+        dayResultRub: performance.day?.toFixed(2) ?? null,
+        dayResultUnavailableReason: performance.dayReason,
+        dayStart: performance.dayStart,
+        cofinancingPdsRub: performance.cofinancing.toFixed(2),
         partial: p.partial,
         accruedInterestUnknown: p.accruedUnknown,
         cashRub: p.cash.toFixed(2),

@@ -205,7 +205,9 @@ for (const theme of ["light", "dark"]) {
     await ranges.nth(1).focus();
     await page.keyboard.press("ArrowRight");
     await page.getByRole("button", { name: "Сохранить цели" }).click();
-    await expect(page.getByRole("status")).toContainText("Изменения сохранены");
+    await expect(page.getByRole("status")).toContainText(
+      "Классы и цели сохранены",
+    );
     await page.getByRole("button", { name: "Сразу к цели" }).click();
     await expect(
       page.getByText("Сократить стоимость класса").first(),
@@ -251,11 +253,12 @@ for (const theme of ["light", "dark"]) {
       .click();
     await page.goto("/profile");
     await expect(page.getByText("Текущий тариф: Плюс")).toBeVisible();
+    await page.getByRole("button", { name: "Изменить", exact: true }).click();
     await page.getByLabel("Имя и фамилия").fill("Тестовый Инвестор");
     await page.getByLabel("Никнейм", { exact: true }).fill("test_investor");
     await page.getByRole("button", { name: "Сохранить изменения" }).click();
     await page.reload();
-    await expect(page.getByLabel("Имя и фамилия")).toHaveValue(
+    await expect(page.locator(".profile-values")).toContainText(
       "Тестовый Инвестор",
     );
     await page.goto("/notifications");

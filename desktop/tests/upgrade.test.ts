@@ -54,6 +54,7 @@ it("добавочные миграции повторяемы и сохраня
     ])
       await db.exec(migration(f));
   await db.exec(migration("202611300002_multi_asset.sql"));
+  await db.exec(migration("202612080001_goal_preferences.sql"));
   expect(
     (
       await db.query(

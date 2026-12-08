@@ -1,3 +1,4 @@
+import { portfolioPerformance } from "../lib/performance";
 import { combinedPortfolio } from "../lib/asset-finance";
 import { ExtraPositions, PrivateAssets } from "./assets";
 import { useEffect, useState } from "react";
@@ -71,8 +72,15 @@ function Attention() {
   );
 }
 export function Overview() {
-  const { data, refreshQuotes, refreshing, quotes, preview, quoteError } =
-    useApp();
+  const {
+    data,
+    refreshQuotes,
+    refreshing,
+    quotes,
+    preview,
+    quoteError,
+    referenceQuotes,
+  } = useApp();
   const fetched = Object.values(quotes)
     .map((q) => Date.parse(q.fetchedAt))
     .filter(Number.isFinite);
@@ -83,6 +91,7 @@ export function Overview() {
       })
     : null;
   const p = usePortfolio();
+  const performance = portfolioPerformance(data, quotes, referenceQuotes);
   const largest = [...p.positions]
     .sort((a, b) => Number(b.value ?? 0) - Number(a.value ?? 0))
     .slice(0, 4);
@@ -138,20 +147,32 @@ export function Overview() {
         </Go>
       </Card>
       <div className="grid four kpis">
+        <Stat label="Стоимость портфеля" value={rub(p.total)} />
         <Stat
-          label={p.partial ? "Оценённая часть портфеля" : "Стоимость портфеля"}
-          value={rub(p.total)}
-        />
+          label="Доходность за всё время"
+          value={rub(performance.allTime)}
+          positive={performance.allTime?.gt(0)}
+          negative={performance.allTime?.lt(0)}
+        >
+          <small className="kpi-note">
+            {performance.allTimeReason ||
+              "Финансовый результат, ₽ · без процента"}
+            {performance.cofinancing.gt(0)
+              ? ` · софинансирование ПДС отдельно: ${rub(performance.cofinancing)}`
+              : ""}
+          </small>
+        </Stat>
         <Stat
-          label="Нереализованный результат"
-          value={p.unrealizedPartial ? "—" : rub(p.unrealized)}
-          positive={p.unrealized.gte(0)}
-          negative={p.unrealized.lt(0)}
-        />
-        <Stat
-          label="Открытые позиции"
-          value={`${p.positionCount} позиций`}
-        ></Stat>
+          label="Изменение за день"
+          value={rub(performance.day)}
+          positive={performance.day?.gt(0)}
+          negative={performance.day?.lt(0)}
+        >
+          <small className="kpi-note">
+            {performance.dayReason ||
+              "С 00:00 по Москве · без внешних поступлений"}
+          </small>
+        </Stat>
         <Stat label="Свободные деньги" value={rub(p.cash)} />
       </div>
       {(p.partial || p.accruedUnknown) && (

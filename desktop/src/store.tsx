@@ -1,3 +1,6 @@
+import { goalClasses, validateGoalSelection } from "./lib/goal-settings";
+import { profileDraft } from "./lib/profile";
+import type { AssetClass, Targets } from "./types";
 import {
   createContext,
   useContext,
@@ -36,6 +39,15 @@ import { isSecurityAccount } from "./lib/account-types";
 import { demoReferenceQuotes } from "./lib/reference-quotes";
 
 const PREVIEW_KEY = "arcwise-preview-v1";
+function persistPreview(data: AppData) {
+  try {
+    localStorage.setItem(PREVIEW_KEY, JSON.stringify(data));
+  } catch {
+    throw new Error(
+      "Не удалось сохранить изменения в браузере. Проверьте доступность хранилища и свободное место.",
+    );
+  }
+}
 function savedPreview(): AppData {
   try {
     const s = localStorage.getItem(PREVIEW_KEY);
@@ -43,6 +55,11 @@ function savedPreview(): AppData {
     const saved: AppData = JSON.parse(s);
     return {
       ...saved,
+      settings: {
+        ...defaults,
+        ...saved.settings,
+        goal_classes: goalClasses(saved.settings.goal_classes),
+      },
       asset_operations: saved.asset_operations ?? [],
       private_assets: saved.private_assets ?? [],
       targets: completeTargets(saved.targets),
@@ -216,7 +233,11 @@ function useAppState() {
       asset_operations: assetOperations,
       instruments,
       targets: target ? completeTargets(target) : base.targets,
-      settings: settings[0] ?? defaults,
+      settings: {
+        ...defaults,
+        ...settings[0],
+        goal_classes: goalClasses(settings[0]?.goal_classes),
+      },
       risk: risk[0] ?? base.risk,
       diary_entries: diary,
       conversations,
@@ -281,7 +302,14 @@ function useAppState() {
     // A session change owns the complete load; previews are only available without a Supabase configuration.
   }, []);
   useEffect(() => {
-    if (preview) localStorage.setItem(PREVIEW_KEY, JSON.stringify(data));
+    if (preview)
+      try {
+        localStorage.setItem(PREVIEW_KEY, JSON.stringify(data));
+      } catch {
+        setError(
+          "Не удалось сохранить данные в браузере. Проверьте доступность хранилища.",
+        );
+      }
   }, [data, preview]);
   async function refreshQuotes() {
     if (preview) {
@@ -730,6 +758,30 @@ function useAppState() {
       diary_entries: d.diary_entries.filter((n) => n.id !== id),
     }));
   }
+  async function saveGoalPreferences(selected: AssetClass[], targets: Targets) {
+    validateGoalSelection(selected, targets);
+    const epoch = generation.current;
+    if (supabase && !preview) {
+      const { error } = await supabase.rpc("save_goal_preferences", {
+        p_classes: selected,
+        p_targets: targets,
+      });
+      if (error) throw dataAccessError(error);
+    }
+    ensureCurrent(epoch);
+    if (preview)
+      persistPreview({
+        ...data,
+        settings: { ...data.settings, goal_classes: selected },
+        targets,
+      });
+    setData((d) => ({
+      ...d,
+      settings: { ...d.settings, goal_classes: selected },
+      targets,
+    }));
+    setToast("Классы и цели сохранены");
+  }
   async function saveSection<
     K extends "profile" | "settings" | "targets" | "risk",
   >(section: K, value: AppData[K]) {
@@ -739,6 +791,11 @@ function useAppState() {
       !isAssistantModel((value as AppData["settings"]).assistant_model)
     )
       throw new Error("Неизвестная модель ассистента");
+    if (section === "profile")
+      profileDraft(
+        (value as AppData["profile"]).display_name,
+        (value as AppData["profile"]).nickname,
+      );
     const table = {
       profile: "profiles",
       settings: "settings",
@@ -773,8 +830,11 @@ function useAppState() {
       if (result.error) throw dataAccessError(result.error);
       ensureCurrent(epoch);
     } else {
-      await write(table, row as unknown as Record<string, unknown>, "user_id");
+      const writable = { ...row } as Record<string, unknown>;
+      if (section === "settings") delete writable.goal_classes;
+      await write(table, writable, "user_id");
     }
+    if (preview) persistPreview({ ...data, [section]: value });
     setData((d) => ({ ...d, [section]: value }));
     if (section === "settings")
       applyTheme((value as AppData["settings"]).theme);
@@ -1043,6 +1103,7 @@ function useAppState() {
     saveDiary,
     deleteDiary,
     saveSection,
+    saveGoalPreferences,
     newConversation,
     ask,
     readNotifications,

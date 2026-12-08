@@ -1,3 +1,5 @@
+import { GoalPreferences } from "../components/goal-preferences";
+import { ProfileDetails } from "../components/profile-details";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Bell, Check, Plus, Settings as SettingsIcon } from "lucide-react";
@@ -583,6 +585,7 @@ export function SettingsPage() {
               ))}
             </div>
           </Card>
+          <GoalPreferences />
           <Card>
             <h2>Приватность и ИИ</h2>
             <Toggle
@@ -658,11 +661,7 @@ export function SettingsPage() {
   );
 }
 export function Profile() {
-  const { data, user, saveSection, logout, preview } = useApp();
-  const [name, setName] = useState(data.profile.display_name);
-  const [nick, setNick] = useState(data.profile.nickname);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const { data, logout, preview } = useApp();
   const [confirm, setConfirm] = useState(false);
   const navigate = useNavigate();
   return (
@@ -672,7 +671,7 @@ export function Profile() {
         <Card>
           <div className="profile-identity">
             <div className="avatar">
-              {name
+              {data.profile.display_name
                 .split(" ")
                 .slice(0, 2)
                 .map((n) => n[0])
@@ -684,59 +683,7 @@ export function Profile() {
               <span className="muted">@{data.profile.nickname}</span>
             </div>
           </div>
-          <h2>Личные данные</h2>
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              setBusy(true);
-              setError("");
-              try {
-                await saveSection("profile", {
-                  ...data.profile,
-                  display_name: name.trim(),
-                  nickname: nick.trim(),
-                });
-              } catch (e) {
-                setError(message(e));
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            <div className="grid two">
-              <Field label="Имя и фамилия">
-                <input
-                  required
-                  minLength={1}
-                  maxLength={80}
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                />
-              </Field>
-              <Field label="Никнейм">
-                <input
-                  required
-                  minLength={2}
-                  maxLength={40}
-                  pattern="[A-Za-z0-9_]+"
-                  title="Латинские буквы, цифры и подчёркивание"
-                  value={nick}
-                  onChange={(e) => setNick(e.target.value)}
-                />
-              </Field>
-            </div>
-            <Field label="Электронная почта">
-              <input
-                aria-readonly="true"
-                readOnly
-                value={user?.email ?? "Локальный просмотр — без аккаунта"}
-              />
-            </Field>
-            <ErrorBox>{error}</ErrorBox>
-            <Btn primary type="submit" disabled={busy}>
-              {busy ? "Сохраняем…" : "Сохранить изменения"}
-            </Btn>
-          </form>
+          <ProfileDetails />
         </Card>
         <div className="stack">
           <Card>

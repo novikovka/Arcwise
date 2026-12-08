@@ -69,6 +69,70 @@ beforeAll(async () => {
 afterAll(async () => {
   await db?.close();
 });
+it("выбор классов и цели сохраняются атомарно; неверная сумма не меняет ни одну строку", async () => {
+  await actor(A);
+  const original = (await db.query("select goal_classes from settings")).rows;
+  await expect(
+    db.query("select save_goal_preferences($1,$2::jsonb)", [
+      [],
+      JSON.stringify({
+        bonds: 100,
+        stocks: 0,
+        funds: 0,
+        cash: 0,
+        currency: 0,
+        metals: 0,
+        pds: 0,
+        dfa: 0,
+      }),
+    ]),
+  ).rejects.toThrow("Выберите");
+  const invalid = {
+    bonds: 60,
+    stocks: 15,
+    funds: 20,
+    cash: 0,
+    currency: 0,
+    metals: 0,
+    pds: 0,
+    dfa: 0,
+  };
+  await expect(
+    db.query("select save_goal_preferences($1,$2::jsonb)", [
+      ["bonds", "stocks", "funds"],
+      JSON.stringify(invalid),
+    ]),
+  ).rejects.toThrow("100");
+  expect((await db.query("select goal_classes from settings")).rows).toEqual(
+    original,
+  );
+  const valid = { ...invalid, stocks: 20 };
+  await db.query("select save_goal_preferences($1,$2::jsonb)", [
+    ["bonds", "stocks", "funds"],
+    JSON.stringify(valid),
+  ]);
+  expect(
+    (
+      await db.query<{ goal_classes: string[] }>(
+        "select goal_classes from settings",
+      )
+    ).rows[0].goal_classes,
+  ).toEqual(["bonds", "stocks", "funds"]);
+  await expect(
+    db.query("update settings set goal_classes=array['bonds']"),
+  ).rejects.toThrow("permission denied");
+  await expect(db.query("update targets set cash=5,bonds=55")).rejects.toThrow(
+    "Скрытый",
+  );
+  await db.query("update settings set theme='dark'");
+  await db.query("select save_goal_preferences($1,$2::jsonb)", [
+    ["bonds", "stocks", "funds", "cash", "currency", "metals", "pds", "dfa"],
+    JSON.stringify({ ...valid, cash: 5, bonds: 55 }),
+  ]);
+  expect(
+    (await db.query<{ cash: string }>("select cash from targets")).rows[0].cash,
+  ).toBe("5");
+});
 it("native RPC сохраняет десятичные строки, игнорирует подмену владельца и идемпотентен", async () => {
   const data = op(currency, "DEPOSIT", {
     quantity: "900000000000.12345678",
@@ -235,4 +299,40 @@ it("удаление только своего счёта каскадно уд�
   expect(
     (await db.query("select * from accounts where is_demo")).rows,
   ).toHaveLength(1);
+});
+it("классы целей изолированы по auth.uid; чужой user_id в JSON не меняет владельца", async () => {
+  await actor(A);
+  const original = (await db.query("select * from targets")).rows;
+  await actor(B);
+  await db.query("select bootstrap_demo_user()");
+  await db.query("select save_goal_preferences($1,$2::jsonb)", [
+    ["bonds"],
+    JSON.stringify({
+      user_id: A,
+      bonds: 100,
+      stocks: 0,
+      funds: 0,
+      cash: 0,
+      currency: 0,
+      metals: 0,
+      pds: 0,
+      dfa: 0,
+    }),
+  ]);
+  expect(
+    (
+      await db.query<{ goal_classes: string[] }>(
+        "select goal_classes from settings",
+      )
+    ).rows[0].goal_classes,
+  ).toEqual(["bonds"]);
+  await actor(A);
+  expect((await db.query("select * from targets")).rows).toEqual(original);
+  await db.exec(
+    "reset role;select set_config('request.jwt.claim.sub','',false);set role anon",
+  );
+  await expect(
+    db.query("select save_goal_preferences($1,$2::jsonb)", [["bonds"], "{}"]),
+  ).rejects.toThrow("permission denied");
+  await actor(A);
 });

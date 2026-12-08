@@ -379,9 +379,20 @@ export function combinedPortfolio(
   assetOperations: AssetOperation[],
   assets: PrivateAsset[],
   referenceQuotes: Record<string, ReferenceQuote>,
+  asOf = Date.now(),
 ) {
-  const core = portfolio(operations, instruments, quotes),
-    extra = extraPortfolio(accounts, assetOperations, assets, referenceQuotes);
+  const core = portfolio(
+      operations.filter((o) => Date.parse(o.occurred_at) <= asOf),
+      instruments,
+      quotes,
+    ),
+    extra = extraPortfolio(
+      accounts,
+      assetOperations.filter((o) => Date.parse(o.occurred_at) <= asOf),
+      assets,
+      referenceQuotes,
+      asOf,
+    );
   const classes = Object.fromEntries(
     ASSET_CLASSES.map((k) => [k, core.classes[k].plus(extra.classes[k])]),
   ) as Record<AssetClass, Decimal>;

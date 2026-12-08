@@ -95,6 +95,7 @@ export interface Profile {
 }
 export type Targets = Record<AssetClass, number>;
 export interface Settings {
+  goal_classes?: AssetClass[];
   theme: "light" | "dark" | "system";
   quote_refresh: "manual" | "60";
   allow_diary_context: boolean;

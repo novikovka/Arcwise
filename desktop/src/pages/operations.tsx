@@ -872,10 +872,10 @@ export function Operations() {
           <FlowChart
             operations={operations.filter((o) => !native(o)) as Operation[]}
           />
-          <small className="muted">
+          <p className="muted flow-caption">
             График — брокерские счета и ИИС. Журнал ниже включает все типы
             активов.
-          </small>
+          </p>
         </Card>
         <div className="stack">
           <Stat

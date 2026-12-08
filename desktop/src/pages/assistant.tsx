@@ -312,10 +312,13 @@ export function Assistant() {
             <div className="selected-model-caption">
               Ответит: {selectedModel.name}
             </div>
-            <div className="section-heading">
-              <small className="muted">
-                {text.length}/2000 · не является инвестиционной рекомендацией
-              </small>
+            <p className="assistant-disclaimer">
+              AI-ассистент использует искусственный интеллект и может ошибаться.
+              Его ответы не являются индивидуальной инвестиционной
+              рекомендацией.
+            </p>
+            <div className="section-heading chat-footer-actions">
+              <small className="muted">{text.length}/2000</small>
               {busy ? (
                 <button
                   className="text-btn negative"

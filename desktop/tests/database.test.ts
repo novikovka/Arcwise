@@ -59,6 +59,7 @@ describe("Реальные миграции / PostgreSQL (PGlite, без Supabas
       "202611290002_auth_guards.sql",
       "202611300001_usability.sql",
       "202611300002_multi_asset.sql",
+      "202612080001_goal_preferences.sql",
     ])
       await db.exec(
         readFileSync(
@@ -157,7 +158,7 @@ describe("Реальные миграции / PostgreSQL (PGlite, без Supabas
           "300",
           null,
           crypto.randomUUID(),
-          "2026-12-01T12:00:00Z",
+          new Date(Date.now() + 86400000).toISOString(),
         ),
       ),
     ).rejects.toThrow("Недостаточно бумаг");
@@ -169,12 +170,12 @@ describe("Реальные миграции / PostgreSQL (PGlite, без Supabas
         "300",
         null,
         crypto.randomUUID(),
-        "2026-12-01T12:00:00Z",
+        new Date(Date.now() + 86400000).toISOString(),
       ),
     );
     const buy = (
-      await db.query<{ id: string }>(
-        "select id from operations where type='BUY' and secid='SBER'",
+      await db.query<{ id: string; occurred_at: string }>(
+        "select id,occurred_at from operations where type='BUY' and secid='SBER'",
       )
     ).rows[0];
     const changed = operation(
@@ -184,7 +185,7 @@ describe("Реальные миграции / PostgreSQL (PGlite, без Supabas
       "274.30",
       null,
       crypto.randomUUID(),
-      "2026-08-29T09:00:00Z",
+      buy.occurred_at,
     );
     await expect(
       db.query("select update_operation($1::uuid,$2::jsonb)", [

@@ -1,3 +1,4 @@
+import { ASSET_CLASSES } from "./asset-classes";
 import seed from "../../data/demo-account.json";
 import type { AppData, Instrument, Operation, Quote } from "../types";
 import { DEFAULT_COVER_ID } from "./account-covers";
@@ -15,6 +16,7 @@ export const instruments: Instrument[] = seed.instruments.map((i) => ({
   face_value: i.faceValue,
 }));
 export const defaults: AppData["settings"] = {
+  goal_classes: [...ASSET_CLASSES],
   theme: "light",
   quote_refresh: "60",
   assistant_model: "deepseek-flash",

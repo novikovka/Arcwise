@@ -459,6 +459,88 @@ try {
   console.log(
     "PASS: валюта, граммы, ЦФА и ПДС; дробная точность, RLS новых таблиц, повторный вход, сериализация продаж и каскадное удаление.",
   );
+  const allClasses = [
+    "bonds",
+    "stocks",
+    "funds",
+    "cash",
+    "currency",
+    "metals",
+    "pds",
+    "dfa",
+  ];
+  const savedGoals = ok(await a.client.from("targets").select("*").single());
+  const threeGoals = {
+    bonds: 60,
+    stocks: 20,
+    funds: 20,
+    cash: 0,
+    currency: 0,
+    metals: 0,
+    pds: 0,
+    dfa: 0,
+  };
+  assert(
+    (
+      await a.client.rpc("save_goal_preferences", {
+        p_classes: [],
+        p_targets: threeGoals,
+      })
+    ).error,
+  );
+  ok(
+    await a.client.rpc("save_goal_preferences", {
+      p_classes: ["bonds", "stocks", "funds"],
+      p_targets: threeGoals,
+    }),
+  );
+  ok(await a.client.auth.signOut());
+  ok(
+    await a.client.auth.signInWithPassword({
+      email: a.email,
+      password: a.password,
+    }),
+  );
+  assert.deepEqual(
+    ok(await a.client.from("settings").select("goal_classes").single())
+      .goal_classes,
+    ["bonds", "stocks", "funds"],
+  );
+  assert.deepEqual(
+    ok(await b.client.from("settings").select("goal_classes").single())
+      .goal_classes,
+    allClasses,
+  );
+  assert(
+    (
+      await a.client
+        .from("settings")
+        .update({ goal_classes: allClasses })
+        .eq("user_id", a.user.id)
+    ).error,
+  );
+  assert(
+    (
+      await a.client.rpc("save_goal_preferences", {
+        p_classes: ["bonds"],
+        p_targets: { ...threeGoals, bonds: 95, stocks: 0, funds: 0 },
+      })
+    ).error,
+  );
+  assert.deepEqual(
+    ok(await a.client.from("settings").select("goal_classes").single())
+      .goal_classes,
+    ["bonds", "stocks", "funds"],
+  );
+  ok(
+    await a.client.rpc("save_goal_preferences", {
+      p_classes: allClasses,
+      p_targets: savedGoals,
+    }),
+  );
+  console.log(
+    "PASS: классы целей / доли сохраняются вместе, переживают повторный вход и изолированы.",
+  );
   console.log(
     "PASS: реальные signup/session, параллельный seed, идемпотентные операции, RLS двух пользователей, удаление последнего счёта и повторный вход.",
   );
