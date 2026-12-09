@@ -1,6 +1,6 @@
 # Подключение облака и публикация Arcwise
 
-Код обновлён 30.11.2026. Облако ещё не настроено, сайт не опубликован. Для первого подключения регистрации используйте подробную инструкцию [CONNECT_SUPABASE.md](CONNECT_SUPABASE.md). Выполняйте шаги в собственных Supabase и Cloudflare аккаунтах.
+Публичный прототип проверен 09.12.2026: [Arcwise](https://arcwise-web.anovikova2309.workers.dev). Все согласованные доработки объединены в `main` (`988c69c`). Supabase и DeepSeek ещё не подключены. Для первого подключения регистрации используйте подробную инструкцию [CONNECT_SUPABASE.md](CONNECT_SUPABASE.md). Выполняйте шаги в собственных Supabase и Cloudflare аккаунтах.
 
 ## 1. Supabase и клиентские переменные
 
@@ -86,6 +86,8 @@ npm.cmd run test:cloud
 Прямой читающий тест ЦБ без Supabase: `npm.cmd run check:cbr`. Успех не подтверждает работу Edge Runtime; для этого нужен `test:cloud -- --integrations` после развёртывания `market-data`. API-ключ ЦБ не требуется.
 
 ## 5. Cloudflare Workers Static Assets
+
+Текущая публикация использует GitHub `novikovka/Arcwise`, production branch **`main`**, root directory **`desktop`**, build command **`npm run build`**, deploy command **`npx wrangler deploy`** и Worker **`arcwise-web`**. Настройки источника находятся в Cloudflare → Workers & Pages → arcwise-web → Settings → Build. Изменения из рабочих веток сначала объединяются в `main`. При проверке новой публикации сравнивайте не только доступность URL, но и её код/экраны с ожидаемым коммитом.
 
 После заполнения двух клиентских переменных:
 
