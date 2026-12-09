@@ -322,16 +322,18 @@ export function Accounts() {
         title="Счета"
         eyebrow="Все активы собраны в один портфель · общая оценка в рублях"
       >
-        <div className="align-right">
-          <small className="muted">
-            Всего на счетах{p.partial ? " · частично" : ""}
-          </small>
-          <strong className="header-total">{rub(p.total)}</strong>
+        <div className="account-header-actions">
+          <div className="align-right">
+            <small className="muted">
+              Всего на счетах{p.partial ? " · частично" : ""}
+            </small>
+            <strong className="header-total">{rub(p.total)}</strong>
+          </div>
+          <Btn primary onClick={() => setCreating(true)}>
+            <Plus size={17} />
+            Добавить счёт
+          </Btn>
         </div>
-        <Btn primary onClick={() => setCreating(true)}>
-          <Plus size={17} />
-          Добавить счёт
-        </Btn>
       </Title>
       <div className="accounts-page">
         <div className="grid accounts-grid">

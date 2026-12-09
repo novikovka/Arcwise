@@ -186,42 +186,48 @@ export function Overview() {
         </p>
       )}
       <div className="grid overview-grid">
-        <Card className="overview-chart">
-          <div className="section-heading">
-            <h2>Стоимость портфеля</h2>
-            <span className="muted small">Демонстрационный график</span>
-          </div>
-          <ValueChart />
-        </Card>
-        <Card className="overview-structure">
-          <Structure values={p.classes} total={p.total} />
-        </Card>
-        <Card className="largest">
-          <h2>Крупнейшие позиции</h2>
-          {largest.length ? (
-            largest.map((x) => (
-              <Link
-                className="position-line"
-                key={x.secid}
-                to={`/securities/${x.secid}`}
-              >
-                <span>{x.instrument?.title ?? x.secid}</span>
-                <span>
-                  {rub(x.value)}{" "}
-                  <b className={x.unrealized?.lt(0) ? "negative" : "positive"}>
-                    {num(x.percent)} %
-                  </b>
-                </span>
-              </Link>
-            ))
-          ) : (
-            <Empty
-              title="Портфель пока пуст"
-              text="Создайте счёт и добавьте первую операцию."
-            />
-          )}
-        </Card>
-        <Attention />
+        <div className="stack">
+          <Card className="overview-chart">
+            <div className="section-heading">
+              <h2>Стоимость портфеля</h2>
+              <span className="muted small">Демонстрационный график</span>
+            </div>
+            <ValueChart />
+          </Card>
+          <Card className="largest">
+            <h2>Крупнейшие позиции</h2>
+            {largest.length ? (
+              largest.map((x) => (
+                <Link
+                  className="position-line"
+                  key={x.secid}
+                  to={`/securities/${x.secid}`}
+                >
+                  <span>{x.instrument?.title ?? x.secid}</span>
+                  <span>
+                    {rub(x.value)}{" "}
+                    <b
+                      className={x.unrealized?.lt(0) ? "negative" : "positive"}
+                    >
+                      {num(x.percent)} %
+                    </b>
+                  </span>
+                </Link>
+              ))
+            ) : (
+              <Empty
+                title="Портфель пока пуст"
+                text="Создайте счёт и добавьте первую операцию."
+              />
+            )}
+          </Card>
+        </div>
+        <div className="stack">
+          <Card className="overview-structure">
+            <Structure values={p.classes} total={p.total} />
+          </Card>
+          <Attention />
+        </div>
       </div>
     </>
   );

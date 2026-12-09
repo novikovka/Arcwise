@@ -47,6 +47,12 @@ for (const theme of ["light", "dark"])
           .height,
       ).toBeGreaterThan(140);
       const structure = await page.locator(".overview-structure").boundingBox();
+      const attention = await page.locator(".attention").boundingBox();
+      expect(attention!.width).toBeCloseTo(structure!.width, 0);
+      expect(attention!.y - structure!.y - structure!.height).toBeCloseTo(
+        14,
+        0,
+      );
       await page.setViewportSize({
         ...viewport,
         height: viewport.height + 250,
@@ -59,6 +65,15 @@ for (const theme of ["light", "dark"])
       ).toBeLessThan(2);
       await page.setViewportSize(viewport);
       await page.goto("/accounts");
+      const total = await page
+        .locator(".account-header-actions .align-right")
+        .boundingBox();
+      const addAccount = await page
+        .getByRole("button", { name: "Добавить счёт", exact: true })
+        .boundingBox();
+      expect(addAccount!.x - total!.x - total!.width).toBeGreaterThanOrEqual(
+        23,
+      );
       const widths: number[] = [];
       for (const count of [0, 1, 2, 4, 7]) {
         await page.evaluate((count) => {
